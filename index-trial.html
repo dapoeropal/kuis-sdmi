@@ -10,13 +10,17 @@
 
   <title>Kuis Cerdas Anak TK & SD - Kurikulum Merdeka</title>
   
+  <!-- Memanggil Tailwind CSS untuk Desain -->
   <script src="https://cdn.tailwindcss.com"></script>
   
+  <!-- Memanggil FontAwesome untuk Ikon -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   
+  <!-- Memanggil React dan ReactDOM untuk Logika Interaktif -->
   <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
   <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
   
+  <!-- Memanggil Babel agar browser mengerti bahasa JSX (React) -->
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 
   <style>
@@ -148,11 +152,12 @@
       
       const [isSpeaking, setIsSpeaking] = useState(false);
       const [isTtsLoading, setIsTtsLoading] = useState(false);
-      const [preloadedAudioUrl, setPreloadedAudioUrl] = useState(null);
-      
-      // State untuk animasi tombol petunjuk saat loading suara
       const [isHintAudioLoading, setIsHintAudioLoading] = useState(false);
-
+      
+      // SISTEM CACHE HEMAT KUOTA
+      const [audioCache, setAudioCache] = useState({});
+      const [hintAudioCache, setHintAudioCache] = useState({});
+      
       const [isChatOpen, setIsChatOpen] = useState(false);
       const [chatMessages, setChatMessages] = useState([]);
       const [chatInput, setChatInput] = useState("");
@@ -163,15 +168,10 @@
 
       const [showHint, setShowHint] = useState(false);
 
-      // --- REFERENSI BARU UNTUK PRE-LOAD BACKGROUND (TRIK 1) ---
       const audioRef = useRef(new Audio());
       const abortControllerRef = useRef(null); 
       const fileInputRef = useRef(null);
       const chatEndRef = useRef(null);
-      
-      // Tempat penyimpanan Cache suara AI agar tidak download ulang
-      const audioBankRef = useRef({}); 
-      const backgroundDownloadAborterRef = useRef(null);
 
       // --- VARIABEL DERIVAT ---
       const isDark = theme === 'dark';
@@ -189,7 +189,7 @@
       const isCorrectAnswer = isAnswered && currentQ && selectedOption === currentQ.correctAnswerIndex;
       const feedbackMessage = isAnswered ? feedbackMessages[currentQuestionIndex] : "";
       
-      const showVoiceFeature = ['TK / PAUD', '1', '2'].includes(config.grade);
+      const showVoiceFeature = ['TK / PAUD', '1'].includes(config.grade);
 
       const levelColors = { 
         'Mudah': isDark ? 'bg-green-900 text-green-300' : 'bg-green-100 text-green-700', 
@@ -225,20 +225,6 @@
       const praiseWords = ["Hebat Banget! 🌟", "Kamu Jenius! 🧠", "Luar Biasa! 🎉", "Tepat Sekali! 🏆", "Wah, Keren! ✨", "Pintar Sekali! 🏅"];
       const encourageWords = ["Hampir Benar! 😅", "Jangan Menyerah! 💪", "Ayo Coba Lagi! 🚀", "Tetap Semangat! ❤️", "Belajar Lagi Yuk! 💡", "Sedikit Lagi Tepat! 🎯"];
 
-      // --- FUNGSI PEMBERSIH MEMORI (GARBAGE COLLECTION MANUAL) ---
-      const bersihkanMemoriSuara = () => {
-          if (backgroundDownloadAborterRef.current) {
-              backgroundDownloadAborterRef.current.abort(); // Hentikan download yg sedang berjalan
-          }
-          // Hapus semua file audio dari RAM browser agar HP tidak lag
-          Object.values(audioBankRef.current).forEach(url => {
-              if (url) URL.revokeObjectURL(url);
-          });
-          audioBankRef.current = {}; 
-          setPreloadedAudioUrl(null);
-          setIsTtsLoading(false);
-      };
-
       useEffect(() => {
         if (theme === 'dark') document.body.classList.add('bg-slate-900');
         else document.body.classList.remove('bg-slate-900');
@@ -273,60 +259,8 @@
         }
       }, [chatMessages, isChatOpen]);
 
-      // --- EFEK PRELOAD SUARA DI LATAR BELAKANG ---
+      // Menghentikan suara saat berganti soal
       useEffect(() => {
-          if (gameState === 'playing' && questions.length > 0 && showVoiceFeature && config.voice !== 'local' && activeKey.trim()) {
-              // Jika user baru mulai atau ganti suara di dropdown, bersihkan RAM dulu
-              bersihkanMemoriSuara();
-              
-              const abortController = new AbortController();
-              backgroundDownloadAborterRef.current = abortController;
-
-              const preloadSemuaKeBackground = async () => {
-                  for (let i = 0; i < questions.length; i++) {
-                      // Berhenti jika user ganti halaman atau ganti suara
-                      if (abortController.signal.aborted) break;
-                      // Lewati jika sudah ada di memori
-                      if (audioBankRef.current[i]) continue; 
-                      
-                      try {
-                          const url = await generateAudioUrl(questions[i], config.voice, abortController.signal);
-                          audioBankRef.current[i] = url; // Simpan ke Bank Suara
-                          
-                          // Jika yg berhasil diunduh adalah soal yg sedang dilihat, hilangkan loading
-                          setPreloadedAudioUrl(prevUrl => {
-                              if (i === currentQuestionIndex) {
-                                  setIsTtsLoading(false);
-                                  return url;
-                              }
-                              return prevUrl;
-                          });
-                      } catch (e) {
-                          if (e.name !== 'AbortError') console.warn(`Gagal background preload soal ${i}`);
-                      }
-                      
-                      // Jeda 1 detik antar soal agar tidak diblokir oleh sistem Google (Rate Limit)
-                      await new Promise(r => setTimeout(r, 1000));
-                  }
-              };
-              
-              preloadSemuaKeBackground();
-              
-              return () => {
-                 abortController.abort();
-              };
-          } else if (config.voice === 'local') {
-              bersihkanMemoriSuara();
-          }
-      }, [gameState, questions, config.voice, showVoiceFeature, activeKey]); 
-      // Efek ini HANYA jalan jika Kuis Mulai atau User Ganti Pilihan Suara
-
-
-      // KETIKA PINDAH SOAL, CEK MEMORI ATAU PRELOAD ULANG JIKA BELUM ADA
-      useEffect(() => {
-        if (gameState === 'playing' && questions.length > 0 && selectedOption === null && showVoiceFeature && !isChatOpen && config.voice !== 'local') {
-            preloadCurrentQuestionAudio(false);
-        }
         stopSpeaking();
       }, [currentQuestionIndex, gameState, config.voice, showVoiceFeature, isChatOpen]);
 
@@ -341,7 +275,6 @@
 
       const backToHome = () => {
         stopSpeaking();
-        bersihkanMemoriSuara(); // PEMBERSIHAN MEMORI SAAT KELUAR
         setGameState('config');
         setQuestions([]);
         setCurrentQuestionIndex(0);
@@ -352,6 +285,12 @@
         setChatMessages([]);
         setShowHint(false);
         setIsHintAudioLoading(false);
+        
+        // Membersihkan Memory Cache Audio untuk mencegah memory leak
+        Object.values(audioCache).forEach(url => URL.revokeObjectURL(url));
+        Object.values(hintAudioCache).forEach(url => URL.revokeObjectURL(url));
+        setAudioCache({});
+        setHintAudioCache({});
       };
 
       const stopSpeaking = () => {
@@ -391,16 +330,19 @@
         });
       };
 
-      const fallbackTTS = () => {
-          if (!currentQ) return;
+      const fallbackTTS = (customText = null) => {
+          if (!currentQ && !customText) return;
           if (window.speechSynthesis) window.speechSynthesis.cancel(); 
           setIsSpeaking(true);
           
-          let cleanQ = String(currentQ.question).replace(/[_]/g, 'titik titik'); 
-          cleanQ = cleanQ.replace(/\*\*/g, '');
+          let textToRead = "";
+          if (customText) {
+             textToRead = String(customText).replace(/[_]/g, 'titik titik').replace(/\*\*/g, '');
+          } else {
+             let cleanQ = String(currentQ.question).replace(/[_]/g, 'titik titik').replace(/\*\*/g, '');
+             textToRead = `${cleanQ}. A. ${cleanOptionText(currentQ.options[0]).replace(/\*\*/g, '')}. B. ${cleanOptionText(currentQ.options[1]).replace(/\*\*/g, '')}. C. ${cleanOptionText(currentQ.options[2]).replace(/\*\*/g, '')}. D. ${cleanOptionText(currentQ.options[3]).replace(/\*\*/g, '')}.`;
+          }
 
-          const textToRead = `${cleanQ}. A. ${cleanOptionText(currentQ.options[0]).replace(/\*\*/g, '')}. B. ${cleanOptionText(currentQ.options[1]).replace(/\*\*/g, '')}. C. ${cleanOptionText(currentQ.options[2]).replace(/\*\*/g, '')}. D. ${cleanOptionText(currentQ.options[3]).replace(/\*\*/g, '')}.`;
-          
           const utterance = new SpeechSynthesisUtterance(textToRead);
           utterance.lang = 'id-ID';
           utterance.rate = 0.9;
@@ -410,29 +352,135 @@
           if (window.speechSynthesis) window.speechSynthesis.speak(utterance);
       };
 
-      const readHintFallback = (text) => {
-          if (window.speechSynthesis) window.speechSynthesis.cancel(); 
-          setIsSpeaking(true);
-          let cleanText = String(text).replace(/[_]/g, 'titik titik').replace(/\*\*/g, '');
-          const utterance = new SpeechSynthesisUtterance(cleanText);
-          utterance.lang = 'id-ID';
-          utterance.rate = 0.9;
-          utterance.onend = () => setIsSpeaking(false);
-          utterance.onerror = () => setIsSpeaking(false);
-          if (window.speechSynthesis) window.speechSynthesis.speak(utterance);
-      };
-
-      const playHintAudio = async (hintText) => {
-          if (!hintText) return;
-          
-          stopSpeaking(); 
-          setIsHintAudioLoading(true);
-
-          if (config.voice === 'local' || !activeKey.trim()) {
-              readHintFallback(hintText);
-              setIsHintAudioLoading(false);
+      // FUNGSI MEMUTAR SUARA SOAL DENGAN SISTEM CACHE & ON-DEMAND
+      const handlePlayQuestionAudio = async () => {
+          if (isSpeaking) return;
+          if (!currentQ || !activeKey.trim() || config.voice === 'local') {
+              fallbackTTS();
               return;
           }
+
+          // Cek Memory Cache: Apakah audio soal ini sudah pernah di-download?
+          if (audioCache[currentQuestionIndex]) {
+              audioRef.current.src = audioCache[currentQuestionIndex];
+              audioRef.current.play().then(() => setIsSpeaking(true)).catch(() => fallbackTTS());
+              return;
+          }
+          
+          setIsTtsLoading(true);
+
+          if (abortControllerRef.current) abortControllerRef.current.abort();
+          abortControllerRef.current = new AbortController();
+          const signal = abortControllerRef.current.signal;
+
+          try {
+              let cleanQ = String(currentQ.question).replace(/[_]/g, 'titik titik').replace(/\*\*/g, ''); 
+              
+              let voiceActingPrompt = "";
+              switch(config.voice) {
+                  case 'Fenrir': voiceActingPrompt = "Bacakan dengan suara paman beruang yang ramah dan lucu: "; break;
+                  case 'Puck': voiceActingPrompt = "Bacakan dengan suara robot pintar yang ceria dan seru: "; break;
+                  case 'Kore': voiceActingPrompt = "Bacakan dengan suara kakak perempuan yang ceria dan semangat: "; break;
+                  case 'Aoede': voiceActingPrompt = "Bacakan dengan suara ibu peri yang lembut dan ajaib: "; break;
+                  case 'Leda': voiceActingPrompt = "Bacakan dengan intonasi suara pendongeng profesional yang seru dan memikat: "; break;
+                  case 'Orus': voiceActingPrompt = "Bacakan dengan suara pahlawan petualang yang enerjik dan gagah: "; break;
+                  case 'Zephyr': voiceActingPrompt = "Bacakan dengan suara kakek penyihir tua yang bijaksana dan misterius: "; break;
+                  case 'Charon': voiceActingPrompt = "Bacakan dengan suara ksatria yang tangguh dan berwibawa: "; break;
+                  default: voiceActingPrompt = "Bacakan dengan suara yang ramah untuk anak-anak: ";
+              }
+
+              const textToRead = `${voiceActingPrompt} ${cleanQ}. A. ${cleanOptionText(currentQ.options[0]).replace(/\*\*/g, '')}. B. ${cleanOptionText(currentQ.options[1]).replace(/\*\*/g, '')}. C. ${cleanOptionText(currentQ.options[2]).replace(/\*\*/g, '')}. D. ${cleanOptionText(currentQ.options[3]).replace(/\*\*/g, '')}.`;
+
+              const payload = {
+                contents: [{ parts: [{ text: textToRead }] }],
+                generationConfig: {
+                  responseModalities: ["AUDIO"],
+                  speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: config.voice } } }
+                },
+                model: "gemini-2.5-flash-preview-tts"
+              };
+
+              let url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${activeKey}`;
+              
+              let res = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+                signal: signal
+              });
+
+              if (!res.ok) {
+                 if (res.status === 429) throw new Error("429"); // Terlalu banyak request
+                 url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${activeKey}`;
+                 res = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload),
+                    signal: signal
+                 });
+                 if (!res.ok) {
+                     if (res.status === 429) throw new Error("429");
+                     throw new Error(`Gagal memuat suara AI.`);
+                 }
+              }
+
+              const data = await res.json();
+              const audioData = data.candidates?.[0]?.content?.parts?.[0]?.inlineData;
+
+              if (audioData && audioData.data) {
+                const sampleRateMatch = audioData.mimeType.match(/rate=(\d+)/);
+                const sampleRate = sampleRateMatch ? parseInt(sampleRateMatch[1], 10) : 24000;
+                
+                const pcmBuffer = base64ToArrayBuffer(audioData.data);
+                const wavBuffer = pcmToWav(pcmBuffer, sampleRate);
+                
+                const blob = new Blob([wavBuffer], { type: 'audio/wav' });
+                const audioUrl = URL.createObjectURL(blob);
+
+                // Simpan ke memory cache agar tidak perlu fetch lagi jika di-Back
+                setAudioCache(prev => ({ ...prev, [currentQuestionIndex]: audioUrl }));
+
+                audioRef.current.src = audioUrl;
+                audioRef.current.play().then(() => {
+                    setIsSpeaking(true);
+                }).catch(e => {
+                    fallbackTTS();
+                });
+                setIsTtsLoading(false);
+              } else {
+                 throw new Error("Data suara kosong");
+              }
+          } catch (err) {
+              setIsTtsLoading(false);
+              if (err.name === 'AbortError') return;
+              
+              if (err.message.includes("429")) {
+                  alert("Waduh Bolo, batas kuota gratis Gemini (15x per menit) sudah penuh. Tunggu sekitar 1 menit ya sebelum klik suara lagi, atau pakai suara Robot HP dulu!");
+              } else {
+                  console.warn("API Key tidak mendukung/Gagal load TTS. Dialihkan ke Suara HP.", err.message);
+                  fallbackTTS();
+              }
+          }
+      };
+
+      // FUNGSI MEMUTAR SUARA PETUNJUK DENGAN SISTEM CACHE
+      const handlePlayHintAudio = async (hintText) => {
+          if (!hintText) return;
+          stopSpeaking(); 
+          
+          if (config.voice === 'local' || !activeKey.trim()) {
+              fallbackTTS(hintText);
+              return;
+          }
+
+          // Cek Memory Cache untuk Hint
+          if (hintAudioCache[currentQuestionIndex]) {
+              audioRef.current.src = hintAudioCache[currentQuestionIndex];
+              audioRef.current.play().then(() => setIsSpeaking(true)).catch(() => fallbackTTS(hintText));
+              return;
+          }
+
+          setIsHintAudioLoading(true);
 
           try {
               let cleanHint = String(hintText).replace(/[_]/g, 'titik titik').replace(/\*\*/g, ''); 
@@ -454,30 +502,22 @@
                 contents: [{ parts: [{ text: `${voiceActingPrompt} ${cleanHint}` }] }],
                 generationConfig: {
                   responseModalities: ["AUDIO"],
-                  speechConfig: {
-                    voiceConfig: { prebuiltVoiceConfig: { voiceName: config.voice } } 
-                  }
+                  speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: config.voice } } }
                 },
                 model: "gemini-2.5-flash-preview-tts"
               };
 
               let url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${activeKey}`;
-              
-              let res = await fetch(url, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-              });
+              let res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
 
               if (!res.ok) {
+                 if (res.status === 429) throw new Error("429");
                  url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${activeKey}`;
-                 res = await fetch(url, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                 });
-                 
-                 if (!res.ok) throw new Error("Gagal load TTS Hint");
+                 res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                 if (!res.ok) {
+                     if (res.status === 429) throw new Error("429");
+                     throw new Error("Gagal load TTS Hint");
+                 }
               }
 
               const data = await res.json();
@@ -491,138 +531,21 @@
                 const blob = new Blob([wavBuffer], { type: 'audio/wav' });
                 const audioUrl = URL.createObjectURL(blob);
 
+                setHintAudioCache(prev => ({ ...prev, [currentQuestionIndex]: audioUrl }));
+
                 audioRef.current.src = audioUrl;
-                audioRef.current.play().then(() => {
-                    setIsSpeaking(true);
-                }).catch(e => {
-                    readHintFallback(hintText);
-                }).finally(() => {
-                    // Hint audio diputar on-demand jadi tidak perlu masuk Cache Bank Utama
-                    URL.revokeObjectURL(audioUrl); 
-                    setIsHintAudioLoading(false);
-                });
+                audioRef.current.play().then(() => setIsSpeaking(true)).catch(() => fallbackTTS(hintText));
               } else {
-                  readHintFallback(hintText);
-                  setIsHintAudioLoading(false);
+                  fallbackTTS(hintText);
               }
           } catch (err) {
-              console.warn("Gagal fetch audio hint, fallback ke local", err);
-              readHintFallback(hintText);
+              if (err.message.includes("429")) {
+                  alert("Kuota Gemini gratis sedang penuh (Maks 15x per menit). Tunggu 1 menit ya sebelum klik suara lagi.");
+              } else {
+                  fallbackTTS(hintText);
+              }
+          } finally {
               setIsHintAudioLoading(false);
-          }
-      };
-
-      // --- FUNGSI HELPER UNTUK MINTA SUARA KE GOOGLE ---
-      const generateAudioUrl = async (questionData, voiceId, signal) => {
-          let cleanQ = String(questionData.question).replace(/[_]/g, 'titik titik').replace(/\*\*/g, ''); 
-          
-          let voiceActingPrompt = "";
-          switch(voiceId) {
-              case 'Fenrir': voiceActingPrompt = "Bacakan dengan suara paman beruang yang ramah dan lucu: "; break;
-              case 'Puck': voiceActingPrompt = "Bacakan dengan suara robot pintar yang ceria dan seru: "; break;
-              case 'Kore': voiceActingPrompt = "Bacakan dengan suara kakak perempuan yang ceria dan semangat: "; break;
-              case 'Aoede': voiceActingPrompt = "Bacakan dengan suara ibu peri yang lembut dan ajaib: "; break;
-              case 'Leda': voiceActingPrompt = "Bacakan dengan intonasi suara pendongeng profesional yang seru dan memikat: "; break;
-              case 'Orus': voiceActingPrompt = "Bacakan dengan suara pahlawan petualang yang enerjik dan gagah: "; break;
-              case 'Zephyr': voiceActingPrompt = "Bacakan dengan suara kakek penyihir tua yang bijaksana dan misterius: "; break;
-              case 'Charon': voiceActingPrompt = "Bacakan dengan suara ksatria yang tangguh dan berwibawa: "; break;
-              default: voiceActingPrompt = "Bacakan dengan suara yang ramah untuk anak-anak: ";
-          }
-
-          const textToRead = `${voiceActingPrompt} ${cleanQ}. A. ${cleanOptionText(questionData.options[0]).replace(/\*\*/g, '')}. B. ${cleanOptionText(questionData.options[1]).replace(/\*\*/g, '')}. C. ${cleanOptionText(questionData.options[2]).replace(/\*\*/g, '')}. D. ${cleanOptionText(questionData.options[3]).replace(/\*\*/g, '')}.`;
-
-          const payload = {
-            contents: [{ parts: [{ text: textToRead }] }],
-            generationConfig: {
-              responseModalities: ["AUDIO"],
-              speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voiceId } } }
-            },
-            model: "gemini-2.5-flash-preview-tts"
-          };
-
-          let url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${activeKey}`;
-          
-          let res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal: signal });
-
-          if (!res.ok) {
-             url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${activeKey}`;
-             res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal: signal });
-             if (!res.ok) throw new Error(`Status: ${res.status}`);
-          }
-
-          const data = await res.json();
-          const audioData = data.candidates?.[0]?.content?.parts?.[0]?.inlineData;
-
-          if (audioData && audioData.data) {
-            const sampleRateMatch = audioData.mimeType.match(/rate=(\d+)/);
-            const sampleRate = sampleRateMatch ? parseInt(sampleRateMatch[1], 10) : 24000;
-            const pcmBuffer = base64ToArrayBuffer(audioData.data);
-            const wavBuffer = pcmToWav(pcmBuffer, sampleRate);
-            const blob = new Blob([wavBuffer], { type: 'audio/wav' });
-            return URL.createObjectURL(blob);
-          } else {
-             throw new Error("Data suara kosong");
-          }
-      };
-
-      const preloadCurrentQuestionAudio = async (forcePlay = false) => {
-          if (!currentQ || !activeKey.trim() || config.voice === 'local') {
-              if (forcePlay && config.voice === 'local') fallbackTTS();
-              return;
-          }
-
-          // CEK CACHE BANK SUARA TERLEBIH DAHULU (Keajaiban Trik 1 ada di sini)
-          if (audioBankRef.current[currentQuestionIndex]) {
-              const cachedUrl = audioBankRef.current[currentQuestionIndex];
-              setPreloadedAudioUrl(cachedUrl);
-              setIsTtsLoading(false);
-              
-              if (forcePlay) {
-                  audioRef.current.src = cachedUrl;
-                  audioRef.current.play().then(() => setIsSpeaking(true)).catch(e => fallbackTTS());
-              }
-              return;
-          }
-          
-          // JIKA BELUM ADA DI CACHE (Misal user klik Next terlalu cepat mendahului download background)
-          setIsTtsLoading(true);
-
-          if (abortControllerRef.current) abortControllerRef.current.abort();
-          abortControllerRef.current = new AbortController();
-
-          try {
-              const audioUrl = await generateAudioUrl(currentQ, config.voice, abortControllerRef.current.signal);
-              
-              audioBankRef.current[currentQuestionIndex] = audioUrl; // Simpan ke Cache
-              setPreloadedAudioUrl(audioUrl);
-              setIsTtsLoading(false);
-              
-              if (forcePlay) {
-                  audioRef.current.src = audioUrl;
-                  audioRef.current.play().then(() => setIsSpeaking(true)).catch(e => fallbackTTS());
-              }
-          } catch (err) {
-              if (err.name !== 'AbortError') {
-                  console.warn("Download suara instan gagal, fallback ke suara lokal.", err);
-                  setIsTtsLoading(false);
-                  if (forcePlay) fallbackTTS();
-              }
-          }
-      };
-
-      const playAudioHandler = () => {
-          if (isSpeaking) return;
-          
-          if (config.voice === 'local') {
-              fallbackTTS();
-              return;
-          }
-
-          if (preloadedAudioUrl) {
-              audioRef.current.src = preloadedAudioUrl;
-              audioRef.current.play().then(() => setIsSpeaking(true)).catch(e => fallbackTTS());
-          } else {
-              preloadCurrentQuestionAudio(true);
           }
       };
 
@@ -697,12 +620,16 @@
             return;
         }
 
-        bersihkanMemoriSuara(); // BERSIHKAN RAM SEBELUM MULAI FETCH BARU
         setGameState('loading');
         setErrorMessage("");
         setShowHint(false);
         setAnswers({});
         setFeedbackMessages({});
+        
+        Object.values(audioCache).forEach(url => URL.revokeObjectURL(url));
+        Object.values(hintAudioCache).forEach(url => URL.revokeObjectURL(url));
+        setAudioCache({});
+        setHintAudioCache({});
 
         const targetCount = config.questionCount;
         const targetLevel = config.level;
@@ -801,6 +728,9 @@
                          }
                          throw new Error("Akses Ditolak (Error 401). Pastikan API Key diisi dengan benar.");
                     }
+                    if (res.status === 429) {
+                         throw new Error("Waduh, API Key limit (Terlalu banyak request). Tunggu 1 Menit lalu coba lagi ya Bolo!");
+                    }
                     throw new Error(err?.error?.message || `Gagal menghubungi server (Status: ${res.status})`);
                 }
                 responseData = await res.json();
@@ -882,7 +812,6 @@
           setIsChatOpen(false);
           setChatMessages([]);
           setShowHint(false); 
-          setIsHintAudioLoading(false);
         } else {
           setGameState('result');
           setIsChatOpen(false);
@@ -896,7 +825,6 @@
           setIsChatOpen(false);
           setChatMessages([]);
           setShowHint(false);
-          setIsHintAudioLoading(false);
         }
       };
 
@@ -945,6 +873,7 @@
                 });
 
                 if (!res.ok) {
+                     if (res.status === 429) throw new Error("Waduh, limit API tercapai. Tunggu 1 Menit ya!");
                      const err = await res.json().catch(() => ({}));
                      throw new Error(err?.error?.message || `Gagal menghubungi AI (Status: ${res.status})`);
                 }
@@ -959,6 +888,11 @@
 
             } catch (e) {
                 console.warn(`Gagal memanggil AI, percobaan ${attempt + 1}:`, e.message);
+                if (e.message.includes("1 Menit")) {
+                     responseText = e.message;
+                     success = true; // Anggap sukses untuk menampilkan pesan error ke layar chat
+                     break;
+                }
                 attempt++;
                 if (attempt < 5) {
                     await new Promise(r => setTimeout(r, Math.pow(2, attempt) * 1000)); 
@@ -969,7 +903,7 @@
         if (success) {
             setChatMessages(prev => [...prev, { role: "model", text: responseText }]);
         } else {
-            setChatMessages(prev => [...prev, { role: "model", text: "Maaf ya nak, Guru AI sedang sibuk. Pastikan API Key sudah benar atau coba lagi nanti ya! 👓" }]);
+            setChatMessages(prev => [...prev, { role: "model", text: "Maaf ya nak, Guru AI sedang sibuk atau kuota habis. Tunggu sebentar lalu coba lagi ya! 👓" }]);
         }
         setIsChatLoading(false);
       };
@@ -1189,12 +1123,13 @@
             {showVoiceFeature && (
                 <div className={`w-full max-w-4xl lg:max-w-5xl flex flex-col sm:flex-row items-center justify-between gap-3 p-3 md:p-4 mb-6 rounded-2xl border-2 shadow-sm transition-colors ${isDark ? 'bg-slate-800/80 border-slate-700' : 'bg-white/80 border-gray-200 backdrop-blur-sm'}`}>
                    <div className="flex items-center gap-2 w-full sm:w-auto">
-                     <span className={`text-xs md:text-sm font-bold opacity-70 ${textMain} flex items-center`}><i className="fas fa-robot mr-1"></i> Suara AI:</span>
+                     <span className={`text-xs md:text-sm font-bold opacity-70 ${textMain} flex items-center`}><i className="fas fa-robot mr-1"></i> Suara:</span>
+                     
                      <select 
                        value={config.voice} 
                        onChange={(e) => setConfig({...config, voice: e.target.value})} 
                        disabled={isSpeaking}
-                       className={`flex-1 sm:w-auto p-2 rounded-xl font-bold text-xs md:text-sm outline-none border-2 cursor-pointer shadow-inner ${inputBg} ${isSpeaking ? 'opacity-50' : ''}`}
+                       className={`flex-1 sm:w-auto p-2 rounded-xl font-bold text-xs md:text-sm outline-none border-2 cursor-pointer shadow-inner ${inputBg}`}
                      >
                        {voices.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
                      </select>
@@ -1205,7 +1140,7 @@
                        <i className="fas fa-square"></i> Berhenti
                      </button>
                    ) : (
-                     <button onClick={playAudioHandler} disabled={isTtsLoading && config.voice !== 'local'} className={`w-full sm:w-auto flex items-center justify-center gap-2 bg-sky-400 text-white px-6 py-2.5 rounded-xl font-black border-2 border-sky-500 shadow-[0_4px_0_0_rgba(2,132,199,1)] active:translate-y-[4px] active:shadow-none hover:bg-sky-300 transition-all text-sm md:text-base ${(isTtsLoading && config.voice !== 'local') ? 'opacity-50 cursor-not-allowed' : 'animate-bounce'}`}>
+                     <button onClick={handlePlayQuestionAudio} disabled={isTtsLoading && config.voice !== 'local'} className={`w-full sm:w-auto flex items-center justify-center gap-2 bg-sky-400 text-white px-6 py-2.5 rounded-xl font-black border-2 border-sky-500 shadow-[0_4px_0_0_rgba(2,132,199,1)] active:translate-y-[4px] active:shadow-none hover:bg-sky-300 transition-all text-sm md:text-base ${(isTtsLoading && config.voice !== 'local') ? 'opacity-50 cursor-not-allowed' : 'animate-bounce'}`}>
                        {(isTtsLoading && config.voice !== 'local') ? <i className="fas fa-spinner fa-spin"></i> : <i className="fas fa-volume-up"></i>} 
                        {(isTtsLoading && config.voice !== 'local') ? "Menyiapkan Suara..." : "Bacakan Soal"}
                      </button>
@@ -1221,14 +1156,15 @@
 
               <h2 className={`text-xl md:text-2xl lg:text-3xl font-black mb-6 md:mb-8 leading-relaxed md:leading-snug ${textMain}`}>{formatText(currentQ.question)}</h2>
 
+              {/* FITUR PETUNJUK / KISI-KISI */}
               {!isAnswered && currentQ.hint && (
                 <div className="flex flex-col items-center mb-8">
                   <button 
                     onClick={() => {
                         const nextState = !showHint;
                         setShowHint(nextState);
-                        if (nextState && ['TK / PAUD', '1'].includes(config.grade)) {
-                            playHintAudio(currentQ.hint);
+                        if (nextState && showVoiceFeature) {
+                            handlePlayHintAudio(currentQ.hint);
                         } else if (!nextState) {
                             stopSpeaking(); 
                         }
@@ -1270,6 +1206,7 @@
                 })}
               </div>
 
+              {/* Feedback & Explanation & Chat AI */}
               {isAnswered && (
                 <div className={`mt-5 md:mt-6 p-4 md:p-5 rounded-xl md:rounded-2xl border-2 animate-fade-in-up relative ${isCorrectAnswer ? (isDark ? 'bg-green-900/30 border-green-700' : 'bg-green-50 border-green-200') : (isDark ? 'bg-orange-900/30 border-orange-700' : 'bg-orange-50 border-orange-200')}`}>
                   <div className="flex flex-col md:flex-row gap-3 md:gap-4 pr-2">
@@ -1281,6 +1218,7 @@
                       </div>
                     </div>
 
+                    {/* Tombol Tanya Guru AI */}
                     {!isCorrectAnswer && (
                        <button onClick={() => setIsChatOpen(true)} className={`mt-3 md:mt-0 md:ml-auto shrink-0 flex items-center justify-center gap-2 bg-gradient-to-r from-purple-500 to-indigo-500 text-white px-4 py-2 rounded-xl font-bold shadow-md hover:scale-105 transition-transform text-xs md:text-sm`}>
                          <i className="fas fa-magic"></i> Tanya Guru AI ✨
@@ -1291,6 +1229,7 @@
               )}
             </div>
 
+            {/* NAVIGASI KEMBALI DAN LANJUT */}
             <div className="w-full max-w-4xl lg:max-w-5xl flex justify-between pb-10 gap-4">
               <button 
                 onClick={handlePrevQuestion} 
@@ -1307,6 +1246,7 @@
               )}
             </div>
             
+            {/* Modal Chat "Tanya Guru AI" */}
             {isChatOpen && (
               <div className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4">
                 <div className={`chat-modal-enter w-full sm:max-w-md md:max-w-lg lg:max-w-xl h-[85vh] sm:h-[80vh] flex flex-col rounded-t-[2rem] sm:rounded-[2rem] shadow-2xl border-t-4 sm:border-4 ${isDark ? 'bg-slate-800 border-indigo-500' : 'bg-white border-indigo-400'}`}>
@@ -1438,6 +1378,7 @@
     root.render(<App />);
   </script>
 
+  <!-- SCRIPT UNTUK MENGAKTIFKAN SERVICE WORKER PWA -->
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
