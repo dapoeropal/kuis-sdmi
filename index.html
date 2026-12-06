@@ -2,28 +2,51 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#4f46e5">
   <link rel="apple-touch-icon" href="icon-192.png">
 
   <title>Kuis Cerdas Anak TK & SD - Kurikulum Merdeka</title>
-  
-  <!-- Memanggil Tailwind CSS untuk Desain -->
+
+  <!-- Font Figtree agar tampilan modern & nyaman dibaca di HP -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  
-  <!-- Memanggil FontAwesome untuk Ikon -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Figtree', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- FontAwesome -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  
-  <!-- Memanggil React dan ReactDOM untuk Logika Interaktif -->
+
+  <!-- React & ReactDOM -->
   <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
   <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-  
-  <!-- Memanggil Babel agar browser mengerti bahasa JSX (React) -->
+
+  <!-- Babel -->
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 
   <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    body { font-family: 'Figtree', sans-serif; }
+
+    /* Sembunyikan scrollbar di chip horizontal agar rapi di HP */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
     @keyframes flyStraightUp {
       0% { transform: translateY(110vh); opacity: 1; }
       100% { transform: translateY(-30vh); opacity: 1; }
@@ -33,225 +56,276 @@
       pointer-events: none; overflow: hidden; z-index: 0;
     }
     .rocket-up-1 {
-      position: absolute; left: 50%; margin-left: -60px;
+      position: absolute; left: 50%; margin-left: -40px;
       animation: flyStraightUp 2.5s cubic-bezier(0.6, -0.28, 0.735, 0.045) infinite;
     }
     .rocket-up-2 {
-      position: absolute; left: 15%; margin-left: -40px;
+      position: absolute; left: 15%; margin-left: -30px;
       animation: flyStraightUp 3s cubic-bezier(0.6, -0.28, 0.735, 0.045) infinite;
       animation-delay: 0.8s; opacity: 0.7;
     }
     .rocket-up-3 {
-      position: absolute; left: 85%; margin-left: -40px;
+      position: absolute; left: 85%; margin-left: -30px;
       animation: flyStraightUp 2.8s cubic-bezier(0.6, -0.28, 0.735, 0.045) infinite;
       animation-delay: 1.5s; opacity: 0.8;
     }
-    /* Animasi untuk modal chat */
     @keyframes slideUp {
       from { transform: translateY(100%); opacity: 0; }
       to { transform: translateY(0); opacity: 1; }
     }
-    .chat-modal-enter {
-      animation: slideUp 0.3s ease-out forwards;
+    .modal-slide-up {
+      animation: slideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
     @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(-10px); }
+      from { opacity: 0; transform: translateY(-8px); }
       to { opacity: 1; transform: translateY(0); }
     }
     .animate-fade-in {
-      animation: fadeIn 0.3s ease-out forwards;
+      animation: fadeIn 0.25s ease-out forwards;
     }
   </style>
 </head>
-<body class="transition-colors duration-500">
+<body class="transition-colors duration-300">
   <div id="root"></div>
 
   <script type="text/babel">
-    const { useState, useEffect, useRef } = React;
+    const { useState, useEffect, useRef, useMemo } = React;
 
-    const apiKey = ""; 
+    const apiKey = "";
 
+    // --- HELPER AUDIO PCM KE WAV ---
     function base64ToArrayBuffer(base64) {
-        const binaryString = window.atob(base64);
-        const len = binaryString.length;
-        const bytes = new Uint8Array(len);
-        for (let i = 0; i < len; i++) {
-            bytes[i] = binaryString.charCodeAt(i);
-        }
-        return bytes.buffer;
+      const binaryString = window.atob(base64);
+      const len = binaryString.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) {
+        bytes[i] = binaryString.charCodeAt(i);
+      }
+      return bytes.buffer;
     }
 
     function pcmToWav(pcmData, sampleRate) {
-        const numChannels = 1;
-        const bytesPerSample = 2;
-        const blockAlign = numChannels * bytesPerSample;
-        const byteRate = sampleRate * blockAlign;
-        const dataSize = pcmData.byteLength;
+      const numChannels = 1;
+      const bytesPerSample = 2;
+      const blockAlign = numChannels * bytesPerSample;
+      const byteRate = sampleRate * blockAlign;
+      const dataSize = pcmData.byteLength;
 
-        const buffer = new ArrayBuffer(44 + dataSize);
-        const view = new DataView(buffer);
+      const buffer = new ArrayBuffer(44 + dataSize);
+      const view = new DataView(buffer);
 
-        const writeString = (view, offset, string) => {
-            for (let i = 0; i < string.length; i++) {
-                view.setUint8(offset + i, string.charCodeAt(i));
-            }
-        };
+      const writeString = (view, offset, string) => {
+        for (let i = 0; i < string.length; i++) {
+          view.setUint8(offset + i, string.charCodeAt(i));
+        }
+      };
 
-        writeString(view, 0, 'RIFF');
-        view.setUint32(4, 36 + dataSize, true);
-        writeString(view, 8, 'WAVE');
-        writeString(view, 12, 'fmt ');
-        view.setUint32(16, 16, true);
-        view.setUint16(20, 1, true);
-        view.setUint16(22, numChannels, true);
-        view.setUint32(24, sampleRate, true);
-        view.setUint32(28, byteRate, true);
-        view.setUint16(32, blockAlign, true);
-        view.setUint16(34, bytesPerSample * 8, true);
-        writeString(view, 36, 'data');
-        view.setUint32(40, dataSize, true);
+      writeString(view, 0, 'RIFF');
+      view.setUint32(4, 36 + dataSize, true);
+      writeString(view, 8, 'WAVE');
+      writeString(view, 12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, numChannels, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, byteRate, true);
+      view.setUint16(32, blockAlign, true);
+      view.setUint16(34, bytesPerSample * 8, true);
+      writeString(view, 36, 'data');
+      view.setUint32(40, dataSize, true);
 
-        const pcmArray = new Uint8Array(pcmData);
-        const outArray = new Uint8Array(buffer, 44);
-        outArray.set(pcmArray);
+      const pcmArray = new Uint8Array(pcmData);
+      const outArray = new Uint8Array(buffer, 44);
+      outArray.set(pcmArray);
 
-        return buffer;
+      return buffer;
     }
+
+    // --- DATA KURIKULUM & REKOMENDASI TOPIK ---
+    const SUBJECT_CATALOG = [
+      { name: 'Mengenal Angka & Berhitung', category: 'TK / PAUD', icon: '🔢', topics: ['Berhitung 1-10', 'Berhitung 11-20', 'Penjumlahan Sederhana', 'Pengurangan Gambar', 'Lebih Banyak / Sedikit'] },
+      { name: 'Mengenal Huruf & Membaca', category: 'TK / PAUD', icon: '🔤', topics: ['Huruf Vokal A-I-U-E-O', 'Suku Kata Sederhana', 'Membaca Nama Benda', 'Mencocokkan Huruf Awal', 'Cerita Pendek Bergambar'] },
+      { name: 'Mengenal Hewan & Tumbuhan', category: 'TK / PAUD', icon: '🐾', topics: ['Suara Hewan', 'Hewan Darat & Air', 'Nama Buah & Sayur', 'Bagian Tumbuhan', 'Makanan Hewan'] },
+      { name: 'Mengenal Warna & Bentuk', category: 'TK / PAUD', icon: '🎨', topics: ['Warna Dasar', 'Campuran Warna', 'Bentuk Geometri', 'Ukuran Besar & Kecil', 'Pola Gambar'] },
+
+      { name: 'Matematika', category: 'SD Umum', icon: '📐', topics: ['Penjumlahan & Pengurangan', 'Perkalian & Pembagian', 'Pecahan & Desimal', 'Bangun Datar & Ruang', 'Satuan Panjang, Berat & Waktu', 'Soal Cerita Sehari-hari', 'KPK & FPB'] },
+      { name: 'Bahasa Indonesia', category: 'SD Umum', icon: '📖', topics: ['Ide Pokok Paragraf', 'Dongeng & Fabel', 'Tanda Baca & Huruf Kapital', 'Sinonim & Antonim', 'Kalimat Aktif & Pasif', 'Puisi & Pantun', 'Teks Prosedur'] },
+      { name: 'IPAS', category: 'SD Umum', icon: '🌍', topics: ['Bagian Tubuh & Pancaindra', 'Fotosintesis & Tumbuhan', 'Wujud Zat & Perubahannya', 'Gaya & Energi', 'Ekosistem & Rantai Makanan', 'Siklus Air & Tata Surya', 'Peta & Kenampakan Alam'] },
+      { name: 'Pendidikan Pancasila', category: 'SD Umum', icon: '🇮🇩', topics: ['Simbol & Sila Pancasila', 'Hak & Kewajiban', 'Aturan di Rumah & Sekolah', 'Keberagaman Budaya', 'Gotong Royong', 'Musyawarah'] },
+      { name: 'Bahasa Inggris', category: 'SD Umum', icon: '🇬🇧', topics: ['Greetings & Introduction', 'Numbers, Colors & Shapes', 'Family & Friends', 'Food, Drinks & Fruits', 'Daily Activities', 'Simple Present Tense', 'Telling Time'] },
+      { name: 'Seni Budaya', category: 'SD Umum', icon: '🎭', topics: ['Seni Rupa & Warna', 'Lagu Daerah & Nasional', 'Alat Musik Tradisional', 'Tari Daerah', 'Karya Kerajinan'] },
+      { name: 'PJOK', category: 'SD Umum', icon: '⚽', topics: ['Gerak Lokomotor', 'Permainan Bola Besar', 'Kebugaran Jasmani', 'Pola Hidup Sehat', 'Senam Lantai'] },
+
+      { name: "Al Qur'an", category: 'Agama / PAI', icon: '🕌', topics: ['Surat-Surat Pendek (Juz 30)', 'Hukum Tajwid Dasar', 'Asbabun Nuzul', 'Kandungan Ayat Pilihan', 'Adab Membaca Al-Quran'] },
+      { name: "Baca Tulis Al-Qur'an (BTA)", category: 'Agama / PAI', icon: '✍️', topics: ['Huruf Hijaiyah', 'Harakat & Tanwin', 'Menyambung Huruf Hijaiyah', 'Mad Thabi\'i', 'Qalqalah & Gunnah'] },
+      { name: 'Aqidah', category: 'Agama / PAI', icon: '✨', topics: ['Rukun Iman', 'Asmaul Husna', 'Sifat Wajib Allah', 'Nama & Tugas Malaikat', 'Kitab-Kitab Allah', 'Akhlak Terpuji'] },
+      { name: 'Fiqih', category: 'Agama / PAI', icon: '🤲', topics: ['Tata Cara Wudhu & Tayamum', 'Rukun & Syarat Shalat', 'Puasa Ramadhan', 'Zakat & Sedekah', 'Thaharah & Najis'] },
+      { name: 'Sejarah Kebudayaan Islam (SKI)', category: 'Agama / PAI', icon: '📜', topics: ['Kisah Nabi Muhammad SAW', 'Kisah 25 Nabi & Rasul', 'Khulafaur Rasyidin', 'Hijrah ke Madinah', 'Wali Songo'] },
+      { name: 'Kemuhammadiyahan (KMD)', category: 'Agama / PAI', icon: '☀️', topics: ['Sejarah Muhammadiyah', 'KH. Ahmad Dahlan', 'Lambang & Mars Muhammadiyah', 'Ortom (HW, Tapak Suci, IPM)', 'Janji Pelajar Muhammadiyah'] },
+      { name: 'Bahasa Arab', category: 'Agama / PAI', icon: '🌙', topics: ['Kosakata di Sekolah', 'Anggota Keluarga', 'Angka dalam Bahasa Arab', 'Anggota Tubuh', 'Percakapan Sederhana'] },
+
+      { name: 'Bahasa Jawa', category: 'Muatan Lokal', icon: '🪷', topics: ['Unggah-Ungguh (Ngoko & Krama)', 'Aksara Jawa', 'Tembang Dolanan & Macapat', 'Cerita Wayang / Pandawa', 'Arane Anak Kewan'] },
+      { name: 'Coding', category: 'Muatan Lokal', icon: '💻', topics: ['Logika & Urutan (Algoritma)', 'Pola & Pengulangan (Loop)', 'Percabangan (Jika-Maka)', 'Mengenal Komputer & Internet', 'Keamanan Digital Anak'] }
+    ];
+
+    const GRADES = ['TK / PAUD', '1', '2', '3', '4', '5', '6'];
+    const TERMS = ['Latihan Biasa', 'Tengah Semester 1', 'Semester 1', 'Tengah Semester 2', 'Semester 2'];
+    const LEVELS = ['Campuran', 'Mudah', 'Sedang', 'Sulit'];
+    const QUESTION_COUNTS = [5, 10, 15, 20, 25, 30, 40, 50];
+    const CATEGORIES = ['Semua', 'TK / PAUD', 'SD Umum', 'Agama / PAI', 'Muatan Lokal'];
+
+    const VOICES = [
+      { id: 'Kore', name: '👧 Kakak Ceria (AI)' },
+      { id: 'Puck', name: '🤖 Robot Pintar (AI)' },
+      { id: 'Leda', name: '📖 Bunda Pendongeng (AI)' },
+      { id: 'Orus', name: '🤠 Kakak Petualang (AI)' },
+      { id: 'Zephyr', name: '🧙‍♂️ Kakek Bijak (AI)' },
+      { id: 'Aoede', name: '🧚‍♀️ Ibu Peri (AI)' },
+      { id: 'Fenrir', name: '🐻 Paman Beruang (AI)' },
+      { id: 'Charon', name: '🦸‍♂️ Ksatria (AI)' },
+      { id: 'local', name: '📱 Suara HP (Hemat Kuota)' }
+    ];
+
+    const PRAISE_WORDS = ["Hebat Banget! 🌟", "Kamu Jenius! 🧠", "Luar Biasa! 🎉", "Tepat Sekali! 🏆", "Wah, Keren! ✨", "Pintar Sekali! 🏅"];
+    const ENCOURAGE_WORDS = ["Hampir Benar! 😅", "Jangan Menyerah! 💪", "Tetap Semangat! ❤️", "Belajar Lagi Yuk! 💡", "Sedikit Lagi Tepat! 🎯"];
 
     function App() {
       // --- STATE UTAMA ---
-      const [theme, setTheme] = useState('light'); 
-      const [gameState, setGameState] = useState('config'); 
-      
-      const [manualKey, setManualKey] = useState(() => {
-        return localStorage.getItem('gemini_api_key') || "";
-      });
+      const [theme, setTheme] = useState(() => localStorage.getItem('kuis_theme') || 'light');
+      const [gameState, setGameState] = useState('config'); // config | loading | playing | result | error
 
-      const [config, setConfig] = useState({ 
-        grade: 'TK / PAUD', 
-        term: 'Tengah Semester 2', 
+      const [manualKey, setManualKey] = useState(() => localStorage.getItem('gemini_api_key') || "");
+
+      const [config, setConfig] = useState({
+        grade: 'TK / PAUD',
+        term: 'Latihan Biasa',
         subject: 'Mengenal Angka & Berhitung',
+        selectedTopics: [],
         level: 'Campuran',
         questionCount: 10,
-        voice: 'Kore', 
-        visualMode: true, 
-        specialNote: "" 
+        voiceEnabled: true, // BISA DIATUR UNTUK SEMUA KELAS
+        voice: 'Kore',
+        visualMode: true,
+        specialNote: ""
       });
+
+      // State Filter Eksplorasi Materi
+      const [subjectCategory, setSubjectCategory] = useState('TK / PAUD');
+      const [subjectSearch, setSubjectSearch] = useState('');
+      const [showAdvancedUpload, setShowAdvancedUpload] = useState(false);
 
       const [uploadedFiles, setUploadedFiles] = useState([]);
       const [questions, setQuestions] = useState([]);
       const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
-      const [score, setScore] = useState(0);
-      
-      const [answers, setAnswers] = useState({}); 
+
+      const [answers, setAnswers] = useState({});
       const [feedbackMessages, setFeedbackMessages] = useState({});
-      
+
       const [loadingText, setLoadingText] = useState("Menyiapkan misi belajarmu...");
-      const [countdown, setCountdown] = useState(25); 
+      const [countdown, setCountdown] = useState(25);
       const [errorMessage, setErrorMessage] = useState("");
-      
+
+      // Audio & Hint
       const [isSpeaking, setIsSpeaking] = useState(false);
       const [isTtsLoading, setIsTtsLoading] = useState(false);
       const [isHintAudioLoading, setIsHintAudioLoading] = useState(false);
-      
-      // SISTEM CACHE HEMAT KUOTA
       const [audioCache, setAudioCache] = useState({});
       const [hintAudioCache, setHintAudioCache] = useState({});
-      
+      const [showHint, setShowHint] = useState(false);
+
+      // Modal Peta Soal, Chat AI, API Key
+      const [isMapOpen, setIsMapOpen] = useState(false);
       const [isChatOpen, setIsChatOpen] = useState(false);
+      const [chatTargetQuestion, setChatTargetQuestion] = useState(null);
       const [chatMessages, setChatMessages] = useState([]);
       const [chatInput, setChatInput] = useState("");
       const [isChatLoading, setIsChatLoading] = useState(false);
 
-      const [isKeyModalOpen, setIsKeyModalOpen] = useState(false); 
-      const [tempKeyInput, setTempKeyInput] = useState(""); 
+      const [isKeyModalOpen, setIsKeyModalOpen] = useState(false);
+      const [tempKeyInput, setTempKeyInput] = useState("");
 
-      const [showHint, setShowHint] = useState(false);
+      // Filter Review Hasil
+      const [resultFilter, setResultFilter] = useState('all'); // all | wrong | correct
 
       const audioRef = useRef(new Audio());
-      const abortControllerRef = useRef(null); 
+      const abortControllerRef = useRef(null);
       const fileInputRef = useRef(null);
       const chatEndRef = useRef(null);
 
       // --- VARIABEL DERIVAT ---
       const isDark = theme === 'dark';
-      const bgMain = isDark ? "bg-slate-900" : "bg-gradient-to-br from-indigo-100 via-purple-50 to-pink-100";
-      const cardBg = isDark ? "bg-slate-800 border-slate-600" : "bg-white/80 backdrop-blur-xl border-white";
-      const textMain = isDark ? "text-white" : "text-gray-800";
-      const textSub = isDark ? "text-gray-300" : "text-gray-600";
-      const inputBg = isDark ? "bg-slate-700 border-slate-600 text-white" : "bg-white border-gray-200 text-gray-700";
+      const bgMain = isDark ? "bg-slate-950" : "bg-gradient-to-br from-indigo-50 via-sky-50 to-purple-50";
+      const cardBg = isDark ? "bg-slate-900 border-slate-800" : "bg-white/95 backdrop-blur-xl border-white/80";
+      const subCardBg = isDark ? "bg-slate-800/70 border-slate-700/80" : "bg-slate-50/90 border-slate-200/80";
+      const textMain = isDark ? "text-slate-100" : "text-slate-800";
+      const textSub = isDark ? "text-slate-400" : "text-slate-500";
+      const inputBg = isDark ? "bg-slate-800 border-slate-700 text-white placeholder-slate-400" : "bg-white border-slate-200 text-slate-800 placeholder-slate-400";
 
       const activeKey = manualKey.trim() !== "" ? manualKey.trim() : apiKey;
       const currentQ = questions.length > 0 ? questions[currentQuestionIndex] : null;
-      
+
       const isAnswered = answers[currentQuestionIndex] !== undefined;
       const selectedOption = isAnswered ? answers[currentQuestionIndex] : null;
       const isCorrectAnswer = isAnswered && currentQ && selectedOption === currentQ.correctAnswerIndex;
       const feedbackMessage = isAnswered ? feedbackMessages[currentQuestionIndex] : "";
-      
-      const showVoiceFeature = ['TK / PAUD', '1'].includes(config.grade);
 
-      const levelColors = { 
-        'Mudah': isDark ? 'bg-green-900 text-green-300' : 'bg-green-100 text-green-700', 
-        'Sedang': isDark ? 'bg-yellow-900 text-yellow-300' : 'bg-yellow-100 text-yellow-700', 
-        'Sulit': isDark ? 'bg-red-900 text-red-300' : 'bg-rose-100 text-rose-700'
+      const score = useMemo(() => {
+        return questions.reduce((acc, q, idx) => acc + (answers[idx] === q.correctAnswerIndex ? 1 : 0), 0);
+      }, [questions, answers]);
+
+      const answeredCount = Object.keys(answers).length;
+      const wrongCount = useMemo(() => {
+        return questions.reduce((acc, q, idx) => acc + (answers[idx] !== undefined && answers[idx] !== q.correctAnswerIndex ? 1 : 0), 0);
+      }, [questions, answers]);
+
+      const activeSubjectObj = useMemo(() => {
+        return SUBJECT_CATALOG.find(s => s.name === config.subject) || SUBJECT_CATALOG[0];
+      }, [config.subject]);
+
+      const filteredSubjects = useMemo(() => {
+        return SUBJECT_CATALOG.filter(s => {
+          const matchCat = subjectCategory === 'Semua' || s.category === subjectCategory;
+          const matchSearch = s.name.toLowerCase().includes(subjectSearch.toLowerCase()) ||
+                              s.topics.some(t => t.toLowerCase().includes(subjectSearch.toLowerCase()));
+          return matchCat && matchSearch;
+        });
+      }, [subjectCategory, subjectSearch]);
+
+      const levelColors = {
+        'Mudah': isDark ? 'bg-emerald-900/50 text-emerald-300 border-emerald-700/50' : 'bg-emerald-100 text-emerald-700 border-emerald-200',
+        'Sedang': isDark ? 'bg-amber-900/50 text-amber-300 border-amber-700/50' : 'bg-amber-100 text-amber-700 border-amber-200',
+        'Sulit': isDark ? 'bg-rose-900/50 text-rose-300 border-rose-700/50' : 'bg-rose-100 text-rose-700 border-rose-200'
       };
 
-      const grades = ['TK / PAUD', '1', '2', '3', '4', '5', '6'];
-      const terms = ['Semester 1', 'Tengah Semester 1', 'Semester 2', 'Tengah Semester 2', 'Latihan Biasa'];
-      const levels = ['Campuran', 'Mudah', 'Sedang', 'Sulit'];
-      const questionCounts = [10, 15, 20, 25, 30, 40, 50];
-      
-      const voices = [
-        { id: 'Kore', name: '👧 Kakak Ceria (Premium) ⭐' },
-        { id: 'Puck', name: '🤖 Robot Pintar (Premium) ⭐' },
-        { id: 'Leda', name: '📖 Bunda Pendongeng (Premium)' },
-        { id: 'Orus', name: '🤠 Kakak Petualang (Premium)' },
-        { id: 'Zephyr', name: '🧙‍♂️ Kakek Penyihir Bijak (Premium)' },
-        { id: 'Aoede', name: '🧚‍♀️ Ibu Peri (Premium)' },
-        { id: 'Fenrir', name: '🐻 Paman Beruang (Premium)' },
-        { id: 'Charon', name: '🦸‍♂️ Ksatria Pelindung (Premium)' },
-        { id: 'local', name: '📱 Suara Robot HP (Tanpa Kuota)' }
-      ];
-      
-      const subjects = [
-        'Mengenal Angka & Berhitung', 'Mengenal Huruf & Membaca', 'Mengenal Hewan & Tumbuhan', 'Mengenal Warna & Bentuk',
-        'Bahasa Indonesia', 'Matematika', 'Bahasa Inggris', 'Pendidikan Pancasila', 'IPAS',
-        'Kemuhammadiyahan (KMD)', "Al Qur'an", 'Seni Budaya', 'Bahasa Jawa', 
-        "Baca Tulis Al-Qur'an (BTA)", 'Sejarah Kebudayaan Islam (SKI)', 
-        'Aqidah', 'Fiqih', 'Bahasa Arab', 'PJOK', 'Coding'
-      ];
-      
-      const praiseWords = ["Hebat Banget! 🌟", "Kamu Jenius! 🧠", "Luar Biasa! 🎉", "Tepat Sekali! 🏆", "Wah, Keren! ✨", "Pintar Sekali! 🏅"];
-      const encourageWords = ["Hampir Benar! 😅", "Jangan Menyerah! 💪", "Ayo Coba Lagi! 🚀", "Tetap Semangat! ❤️", "Belajar Lagi Yuk! 💡", "Sedikit Lagi Tepat! 🎯"];
-
+      // --- EFFECTS ---
       useEffect(() => {
-        if (theme === 'dark') document.body.classList.add('bg-slate-900');
-        else document.body.classList.remove('bg-slate-900');
+        localStorage.setItem('kuis_theme', theme);
+        if (theme === 'dark') document.body.classList.add('bg-slate-950');
+        else document.body.classList.remove('bg-slate-950');
       }, [theme]);
 
       useEffect(() => {
         if (gameState === 'loading') {
-          setCountdown(25); 
+          setCountdown(25);
           const timerInterval = setInterval(() => {
-            setCountdown((prev) => (prev <= 1 ? 1 : prev - 1)); 
+            setCountdown(prev => (prev <= 1 ? 1 : prev - 1));
           }, 1000);
           const texts = [
-            "Memanggil pesawat luar angkasa...",
-            uploadedFiles.length > 0 ? "Membaca dokumen materimu..." : "Mencari materi kurikulum terbaru...",
-            config.specialNote ? "Membaca pesan khusus darimu..." : "Meracik soal-soal seru...",
-            "Mengacak letak jawaban...",
-            showVoiceFeature ? "Menyiapkan asisten suara AI..." : "Menyiapkan lembar ujian...",
-            "Hampir siap, meluncurrrr! 🚀"
+            "Memanggil roket pintar...",
+            uploadedFiles.length > 0 ? "Membaca file & foto materimu..." : `Menyiapkan materi ${config.subject}...`,
+            config.selectedTopics.length > 0 ? `Fokus topik: ${config.selectedTopics[0]}...` : "Meracik soal-soal seru...",
+            "Mengacak posisi pilihan jawaban...",
+            config.voiceEnabled ? "Menyiapkan asisten suara AI..." : "Menyusun lembar kuis...",
+            "Hampir siap, meluncur! 🚀"
           ];
           let i = 0;
           const textInterval = setInterval(() => {
             i = (i + 1) % texts.length;
             setLoadingText(texts[i]);
-          }, 3000);
+          }, 2800);
           return () => { clearInterval(timerInterval); clearInterval(textInterval); };
         }
-      }, [gameState, uploadedFiles.length, config.specialNote, showVoiceFeature]);
+      }, [gameState, uploadedFiles.length, config.subject, config.selectedTopics, config.voiceEnabled]);
 
       useEffect(() => {
         if (isChatOpen && chatEndRef.current) {
@@ -259,294 +333,263 @@
         }
       }, [chatMessages, isChatOpen]);
 
-      // Menghentikan suara saat berganti soal
       useEffect(() => {
         stopSpeaking();
-      }, [currentQuestionIndex, gameState, config.voice, showVoiceFeature, isChatOpen]);
+      }, [currentQuestionIndex, gameState, config.voice, config.voiceEnabled, isChatOpen]);
 
       useEffect(() => {
-          const audioEl = audioRef.current;
-          const handleEnded = () => setIsSpeaking(false);
-          audioEl.addEventListener('ended', handleEnded);
-          return () => audioEl.removeEventListener('ended', handleEnded);
+        const audioEl = audioRef.current;
+        const handleEnded = () => setIsSpeaking(false);
+        audioEl.addEventListener('ended', handleEnded);
+        return () => audioEl.removeEventListener('ended', handleEnded);
       }, []);
 
+      // --- HANDLERS ---
       const toggleTheme = () => setTheme(prev => prev === 'light' ? 'dark' : 'light');
 
-      const backToHome = () => {
-        stopSpeaking();
-        setGameState('config');
-        setQuestions([]);
-        setCurrentQuestionIndex(0);
-        setScore(0);
-        setAnswers({});
-        setFeedbackMessages({});
-        setIsChatOpen(false);
-        setChatMessages([]);
-        setShowHint(false);
-        setIsHintAudioLoading(false);
-        
-        // Membersihkan Memory Cache Audio untuk mencegah memory leak
+      const handleGradeChange = (newGrade) => {
+        const isTK = newGrade === 'TK / PAUD';
+        setConfig(prev => {
+          let nextSubject = prev.subject;
+          let nextTopics = prev.selectedTopics;
+          if (isTK && !SUBJECT_CATALOG.find(s => s.name === prev.subject && s.category === 'TK / PAUD')) {
+            nextSubject = 'Mengenal Angka & Berhitung';
+            nextTopics = [];
+          } else if (!isTK && SUBJECT_CATALOG.find(s => s.name === prev.subject && s.category === 'TK / PAUD')) {
+            nextSubject = 'Matematika';
+            nextTopics = [];
+          }
+          return { ...prev, grade: newGrade, subject: nextSubject, selectedTopics: nextTopics };
+        });
+        setSubjectCategory(isTK ? 'TK / PAUD' : 'SD Umum');
+      };
+
+      const handleSelectSubject = (subjName) => {
+        setConfig(prev => ({
+          ...prev,
+          subject: subjName,
+          selectedTopics: []
+        }));
+      };
+
+      const toggleTopic = (topic) => {
+        setConfig(prev => {
+          const exists = prev.selectedTopics.includes(topic);
+          const next = exists
+            ? prev.selectedTopics.filter(t => t !== topic)
+            : [...prev.selectedTopics, topic];
+          return { ...prev, selectedTopics: next };
+        });
+      };
+
+      const clearAudioCaches = () => {
         Object.values(audioCache).forEach(url => URL.revokeObjectURL(url));
         Object.values(hintAudioCache).forEach(url => URL.revokeObjectURL(url));
         setAudioCache({});
         setHintAudioCache({});
       };
 
+      const backToHome = () => {
+        stopSpeaking();
+        setGameState('config');
+        setQuestions([]);
+        setCurrentQuestionIndex(0);
+        setAnswers({});
+        setFeedbackMessages({});
+        setIsChatOpen(false);
+        setIsMapOpen(false);
+        setChatMessages([]);
+        setShowHint(false);
+        setIsHintAudioLoading(false);
+        clearAudioCaches();
+      };
+
       const stopSpeaking = () => {
         audioRef.current.pause();
         audioRef.current.currentTime = 0;
-        if (window.speechSynthesis) window.speechSynthesis.cancel(); 
+        if (window.speechSynthesis) window.speechSynthesis.cancel();
         setIsSpeaking(false);
         setIsHintAudioLoading(false);
       };
 
       const cleanOptionText = (text) => {
         if (!text) return "";
-        let cleanedText = String(text).trim();
-        cleanedText = cleanedText.replace(/^([a-dA-D][\.\)]\s*)+/i, '');
-        return cleanedText;
+        return String(text).trim().replace(/^([a-dA-D][\.\)]\s*)+/i, '');
       };
 
       const formatText = (text) => {
         if (!text) return null;
         const str = String(text);
         const parts = str.split(/(\*\*.*?\*\*)/g);
-        
         return parts.map((part, index) => {
-            if (part.startsWith('**') && part.endsWith('**')) {
-                return <strong key={index} className="font-bold text-indigo-600 dark:text-indigo-400">{part.substring(2, part.length - 2)}</strong>;
-            }
-            return (
-                <span key={index}>
-                    {part.split('\n').map((item, i, arr) => (
-                        <React.Fragment key={i}>
-                            {item}
-                            {i !== arr.length - 1 && <br />}
-                        </React.Fragment>
-                    ))}
-                </span>
-            );
+          if (part.startsWith('**') && part.endsWith('**')) {
+            return <strong key={index} className="font-extrabold text-indigo-600 dark:text-indigo-400">{part.substring(2, part.length - 2)}</strong>;
+          }
+          return (
+            <span key={index}>
+              {part.split('\n').map((item, i, arr) => (
+                <React.Fragment key={i}>
+                  {item}
+                  {i !== arr.length - 1 && <br />}
+                </React.Fragment>
+              ))}
+            </span>
+          );
         });
       };
 
+      // --- AUDIO TTS ---
       const fallbackTTS = (customText = null) => {
-          if (!currentQ && !customText) return;
-          if (window.speechSynthesis) window.speechSynthesis.cancel(); 
-          setIsSpeaking(true);
-          
-          let textToRead = "";
-          if (customText) {
-             textToRead = String(customText).replace(/[_]/g, 'titik titik').replace(/\*\*/g, '');
-          } else {
-             let cleanQ = String(currentQ.question).replace(/[_]/g, 'titik titik').replace(/\*\*/g, '');
-             textToRead = `${cleanQ}. A. ${cleanOptionText(currentQ.options[0]).replace(/\*\*/g, '')}. B. ${cleanOptionText(currentQ.options[1]).replace(/\*\*/g, '')}. C. ${cleanOptionText(currentQ.options[2]).replace(/\*\*/g, '')}. D. ${cleanOptionText(currentQ.options[3]).replace(/\*\*/g, '')}.`;
-          }
+        if (!currentQ && !customText) return;
+        if (window.speechSynthesis) window.speechSynthesis.cancel();
+        setIsSpeaking(true);
 
-          const utterance = new SpeechSynthesisUtterance(textToRead);
-          utterance.lang = 'id-ID';
-          utterance.rate = 0.9;
-          utterance.onend = () => setIsSpeaking(false);
-          utterance.onerror = () => setIsSpeaking(false);
-          
-          if (window.speechSynthesis) window.speechSynthesis.speak(utterance);
+        let textToRead = "";
+        if (customText) {
+          textToRead = String(customText).replace(/[_]/g, 'titik titik').replace(/\*\*/g, '');
+        } else {
+          const cleanQ = String(currentQ.question).replace(/[_]/g, 'titik titik').replace(/\*\*/g, '');
+          textToRead = `${cleanQ}. A. ${cleanOptionText(currentQ.options[0]).replace(/\*\*/g, '')}. B. ${cleanOptionText(currentQ.options[1]).replace(/\*\*/g, '')}. C. ${cleanOptionText(currentQ.options[2]).replace(/\*\*/g, '')}. D. ${cleanOptionText(currentQ.options[3]).replace(/\*\*/g, '')}.`;
+        }
+
+        const utterance = new SpeechSynthesisUtterance(textToRead);
+        utterance.lang = 'id-ID';
+        utterance.rate = 0.92;
+        utterance.onend = () => setIsSpeaking(false);
+        utterance.onerror = () => setIsSpeaking(false);
+        if (window.speechSynthesis) window.speechSynthesis.speak(utterance);
       };
 
-      // FUNGSI MEMUTAR SUARA SOAL DENGAN SISTEM CACHE & ON-DEMAND
+      const getVoicePromptPrefix = (voiceId, isHint = false) => {
+        const target = isHint ? "petunjuk ini" : "";
+        switch (voiceId) {
+          case 'Fenrir': return `Bacakan ${target} dengan suara paman beruang yang ramah dan lucu: `;
+          case 'Puck': return `Bacakan ${target} dengan suara robot pintar yang ceria dan seru: `;
+          case 'Kore': return `Bacakan ${target} dengan suara kakak perempuan yang ceria dan semangat: `;
+          case 'Aoede': return `Bacakan ${target} dengan suara ibu peri yang lembut dan ajaib: `;
+          case 'Leda': return `Bacakan ${target} dengan intonasi pendongeng profesional yang seru: `;
+          case 'Orus': return `Bacakan ${target} dengan suara pahlawan petualang yang enerjik: `;
+          case 'Zephyr': return `Bacakan ${target} dengan suara kakek penyihir tua yang bijaksana: `;
+          case 'Charon': return `Bacakan ${target} dengan suara ksatria yang tangguh dan berwibawa: `;
+          default: return `Bacakan ${target} dengan suara ramah untuk anak-anak: `;
+        }
+      };
+
+      const fetchGeminiAudio = async (textToRead, signal = null) => {
+        const payload = {
+          contents: [{ parts: [{ text: textToRead }] }],
+          generationConfig: {
+            responseModalities: ["AUDIO"],
+            speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: config.voice } } }
+          },
+          model: "gemini-2.5-flash-preview-tts"
+        };
+
+        let url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${activeKey}`;
+        let res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+          signal
+        });
+
+        if (!res.ok) {
+          if (res.status === 429) throw new Error("429");
+          url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${activeKey}`;
+          res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+            signal
+          });
+          if (!res.ok) {
+            if (res.status === 429) throw new Error("429");
+            throw new Error("Gagal memuat suara AI.");
+          }
+        }
+
+        const data = await res.json();
+        const audioData = data.candidates?.[0]?.content?.parts?.[0]?.inlineData;
+        if (!audioData || !audioData.data) throw new Error("Data suara kosong");
+
+        const sampleRateMatch = audioData.mimeType?.match(/rate=(\d+)/);
+        const sampleRate = sampleRateMatch ? parseInt(sampleRateMatch[1], 10) : 24000;
+        const pcmBuffer = base64ToArrayBuffer(audioData.data);
+        const wavBuffer = pcmToWav(pcmBuffer, sampleRate);
+        const blob = new Blob([wavBuffer], { type: 'audio/wav' });
+        return URL.createObjectURL(blob);
+      };
+
       const handlePlayQuestionAudio = async () => {
-          if (isSpeaking) return;
-          if (!currentQ || !activeKey.trim() || config.voice === 'local') {
-              fallbackTTS();
-              return;
+        if (isSpeaking || !currentQ) return;
+        if (!activeKey.trim() || config.voice === 'local') {
+          fallbackTTS();
+          return;
+        }
+
+        const cacheKey = `${currentQuestionIndex}_${config.voice}`;
+        if (audioCache[cacheKey]) {
+          audioRef.current.src = audioCache[cacheKey];
+          audioRef.current.play().then(() => setIsSpeaking(true)).catch(() => fallbackTTS());
+          return;
+        }
+
+        setIsTtsLoading(true);
+        if (abortControllerRef.current) abortControllerRef.current.abort();
+        abortControllerRef.current = new AbortController();
+
+        try {
+          const cleanQ = String(currentQ.question).replace(/[_]/g, 'titik titik').replace(/\*\*/g, '');
+          const textToRead = `${getVoicePromptPrefix(config.voice, false)} ${cleanQ}. A. ${cleanOptionText(currentQ.options[0]).replace(/\*\*/g, '')}. B. ${cleanOptionText(currentQ.options[1]).replace(/\*\*/g, '')}. C. ${cleanOptionText(currentQ.options[2]).replace(/\*\*/g, '')}. D. ${cleanOptionText(currentQ.options[3]).replace(/\*\*/g, '')}.`;
+
+          const audioUrl = await fetchGeminiAudio(textToRead, abortControllerRef.current.signal);
+          setAudioCache(prev => ({ ...prev, [cacheKey]: audioUrl }));
+
+          audioRef.current.src = audioUrl;
+          audioRef.current.play().then(() => setIsSpeaking(true)).catch(() => fallbackTTS());
+          setIsTtsLoading(false);
+        } catch (err) {
+          setIsTtsLoading(false);
+          if (err.name === 'AbortError') return;
+          if (err.message.includes("429")) {
+            alert("Kuota suara Gemini sedang penuh (batas per menit). Tunggu sebentar atau ganti ke 'Suara HP (Hemat Kuota)' ya Bolo!");
+          } else {
+            fallbackTTS();
           }
-
-          // Cek Memory Cache: Apakah audio soal ini sudah pernah di-download?
-          if (audioCache[currentQuestionIndex]) {
-              audioRef.current.src = audioCache[currentQuestionIndex];
-              audioRef.current.play().then(() => setIsSpeaking(true)).catch(() => fallbackTTS());
-              return;
-          }
-          
-          setIsTtsLoading(true);
-
-          if (abortControllerRef.current) abortControllerRef.current.abort();
-          abortControllerRef.current = new AbortController();
-          const signal = abortControllerRef.current.signal;
-
-          try {
-              let cleanQ = String(currentQ.question).replace(/[_]/g, 'titik titik').replace(/\*\*/g, ''); 
-              
-              let voiceActingPrompt = "";
-              switch(config.voice) {
-                  case 'Fenrir': voiceActingPrompt = "Bacakan dengan suara paman beruang yang ramah dan lucu: "; break;
-                  case 'Puck': voiceActingPrompt = "Bacakan dengan suara robot pintar yang ceria dan seru: "; break;
-                  case 'Kore': voiceActingPrompt = "Bacakan dengan suara kakak perempuan yang ceria dan semangat: "; break;
-                  case 'Aoede': voiceActingPrompt = "Bacakan dengan suara ibu peri yang lembut dan ajaib: "; break;
-                  case 'Leda': voiceActingPrompt = "Bacakan dengan intonasi suara pendongeng profesional yang seru dan memikat: "; break;
-                  case 'Orus': voiceActingPrompt = "Bacakan dengan suara pahlawan petualang yang enerjik dan gagah: "; break;
-                  case 'Zephyr': voiceActingPrompt = "Bacakan dengan suara kakek penyihir tua yang bijaksana dan misterius: "; break;
-                  case 'Charon': voiceActingPrompt = "Bacakan dengan suara ksatria yang tangguh dan berwibawa: "; break;
-                  default: voiceActingPrompt = "Bacakan dengan suara yang ramah untuk anak-anak: ";
-              }
-
-              const textToRead = `${voiceActingPrompt} ${cleanQ}. A. ${cleanOptionText(currentQ.options[0]).replace(/\*\*/g, '')}. B. ${cleanOptionText(currentQ.options[1]).replace(/\*\*/g, '')}. C. ${cleanOptionText(currentQ.options[2]).replace(/\*\*/g, '')}. D. ${cleanOptionText(currentQ.options[3]).replace(/\*\*/g, '')}.`;
-
-              const payload = {
-                contents: [{ parts: [{ text: textToRead }] }],
-                generationConfig: {
-                  responseModalities: ["AUDIO"],
-                  speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: config.voice } } }
-                },
-                model: "gemini-2.5-flash-preview-tts"
-              };
-
-              let url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${activeKey}`;
-              
-              let res = await fetch(url, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload),
-                signal: signal
-              });
-
-              if (!res.ok) {
-                 if (res.status === 429) throw new Error("429"); // Terlalu banyak request
-                 url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${activeKey}`;
-                 res = await fetch(url, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload),
-                    signal: signal
-                 });
-                 if (!res.ok) {
-                     if (res.status === 429) throw new Error("429");
-                     throw new Error(`Gagal memuat suara AI.`);
-                 }
-              }
-
-              const data = await res.json();
-              const audioData = data.candidates?.[0]?.content?.parts?.[0]?.inlineData;
-
-              if (audioData && audioData.data) {
-                const sampleRateMatch = audioData.mimeType.match(/rate=(\d+)/);
-                const sampleRate = sampleRateMatch ? parseInt(sampleRateMatch[1], 10) : 24000;
-                
-                const pcmBuffer = base64ToArrayBuffer(audioData.data);
-                const wavBuffer = pcmToWav(pcmBuffer, sampleRate);
-                
-                const blob = new Blob([wavBuffer], { type: 'audio/wav' });
-                const audioUrl = URL.createObjectURL(blob);
-
-                // Simpan ke memory cache agar tidak perlu fetch lagi jika di-Back
-                setAudioCache(prev => ({ ...prev, [currentQuestionIndex]: audioUrl }));
-
-                audioRef.current.src = audioUrl;
-                audioRef.current.play().then(() => {
-                    setIsSpeaking(true);
-                }).catch(e => {
-                    fallbackTTS();
-                });
-                setIsTtsLoading(false);
-              } else {
-                 throw new Error("Data suara kosong");
-              }
-          } catch (err) {
-              setIsTtsLoading(false);
-              if (err.name === 'AbortError') return;
-              
-              if (err.message.includes("429")) {
-                  alert("Waduh Bolo, batas kuota gratis Gemini (15x per menit) sudah penuh. Tunggu sekitar 1 menit ya sebelum klik suara lagi, atau pakai suara Robot HP dulu!");
-              } else {
-                  console.warn("API Key tidak mendukung/Gagal load TTS. Dialihkan ke Suara HP.", err.message);
-                  fallbackTTS();
-              }
-          }
+        }
       };
 
-      // FUNGSI MEMUTAR SUARA PETUNJUK DENGAN SISTEM CACHE
       const handlePlayHintAudio = async (hintText) => {
-          if (!hintText) return;
-          stopSpeaking(); 
-          
-          if (config.voice === 'local' || !activeKey.trim()) {
-              fallbackTTS(hintText);
-              return;
+        if (!hintText) return;
+        stopSpeaking();
+        if (config.voice === 'local' || !activeKey.trim()) {
+          fallbackTTS(hintText);
+          return;
+        }
+
+        const cacheKey = `${currentQuestionIndex}_${config.voice}`;
+        if (hintAudioCache[cacheKey]) {
+          audioRef.current.src = hintAudioCache[cacheKey];
+          audioRef.current.play().then(() => setIsSpeaking(true)).catch(() => fallbackTTS(hintText));
+          return;
+        }
+
+        setIsHintAudioLoading(true);
+        try {
+          const cleanHint = String(hintText).replace(/[_]/g, 'titik titik').replace(/\*\*/g, '');
+          const audioUrl = await fetchGeminiAudio(`${getVoicePromptPrefix(config.voice, true)} ${cleanHint}`);
+          setHintAudioCache(prev => ({ ...prev, [cacheKey]: audioUrl }));
+
+          audioRef.current.src = audioUrl;
+          audioRef.current.play().then(() => setIsSpeaking(true)).catch(() => fallbackTTS(hintText));
+        } catch (err) {
+          if (err.message.includes("429")) {
+            alert("Kuota suara Gemini sedang penuh. Dialihkan ke Suara HP.");
           }
-
-          // Cek Memory Cache untuk Hint
-          if (hintAudioCache[currentQuestionIndex]) {
-              audioRef.current.src = hintAudioCache[currentQuestionIndex];
-              audioRef.current.play().then(() => setIsSpeaking(true)).catch(() => fallbackTTS(hintText));
-              return;
-          }
-
-          setIsHintAudioLoading(true);
-
-          try {
-              let cleanHint = String(hintText).replace(/[_]/g, 'titik titik').replace(/\*\*/g, ''); 
-              
-              let voiceActingPrompt = "";
-              switch(config.voice) {
-                  case 'Fenrir': voiceActingPrompt = "Bacakan petunjuk ini dengan suara paman beruang yang ramah: "; break;
-                  case 'Puck': voiceActingPrompt = "Bacakan petunjuk ini dengan suara robot pintar yang ceria: "; break;
-                  case 'Kore': voiceActingPrompt = "Bacakan petunjuk ini dengan suara kakak perempuan yang ceria: "; break;
-                  case 'Aoede': voiceActingPrompt = "Bacakan petunjuk ini dengan suara ibu peri yang lembut: "; break;
-                  case 'Leda': voiceActingPrompt = "Bacakan petunjuk ini dengan intonasi suara pendongeng yang ekspresif: "; break;
-                  case 'Orus': voiceActingPrompt = "Bacakan petunjuk ini dengan suara pahlawan petualang: "; break;
-                  case 'Zephyr': voiceActingPrompt = "Bacakan petunjuk ini dengan suara kakek penyihir tua: "; break;
-                  case 'Charon': voiceActingPrompt = "Bacakan petunjuk ini dengan suara ksatria: "; break;
-                  default: voiceActingPrompt = "Bacakan petunjuk ini untuk anak-anak: ";
-              }
-
-              const payload = {
-                contents: [{ parts: [{ text: `${voiceActingPrompt} ${cleanHint}` }] }],
-                generationConfig: {
-                  responseModalities: ["AUDIO"],
-                  speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: config.voice } } }
-                },
-                model: "gemini-2.5-flash-preview-tts"
-              };
-
-              let url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${activeKey}`;
-              let res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-
-              if (!res.ok) {
-                 if (res.status === 429) throw new Error("429");
-                 url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${activeKey}`;
-                 res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-                 if (!res.ok) {
-                     if (res.status === 429) throw new Error("429");
-                     throw new Error("Gagal load TTS Hint");
-                 }
-              }
-
-              const data = await res.json();
-              const audioData = data.candidates?.[0]?.content?.parts?.[0]?.inlineData;
-
-              if (audioData && audioData.data) {
-                const sampleRateMatch = audioData.mimeType.match(/rate=(\d+)/);
-                const sampleRate = sampleRateMatch ? parseInt(sampleRateMatch[1], 10) : 24000;
-                const pcmBuffer = base64ToArrayBuffer(audioData.data);
-                const wavBuffer = pcmToWav(pcmBuffer, sampleRate);
-                const blob = new Blob([wavBuffer], { type: 'audio/wav' });
-                const audioUrl = URL.createObjectURL(blob);
-
-                setHintAudioCache(prev => ({ ...prev, [currentQuestionIndex]: audioUrl }));
-
-                audioRef.current.src = audioUrl;
-                audioRef.current.play().then(() => setIsSpeaking(true)).catch(() => fallbackTTS(hintText));
-              } else {
-                  fallbackTTS(hintText);
-              }
-          } catch (err) {
-              if (err.message.includes("429")) {
-                  alert("Kuota Gemini gratis sedang penuh (Maks 15x per menit). Tunggu 1 menit ya sebelum klik suara lagi.");
-              } else {
-                  fallbackTTS(hintText);
-              }
-          } finally {
-              setIsHintAudioLoading(false);
-          }
+          fallbackTTS(hintText);
+        } finally {
+          setIsHintAudioLoading(false);
+        }
       };
 
       const playSoundEffect = (isCorrect) => {
@@ -561,12 +604,12 @@
               gain.connect(ctx.destination);
               osc.type = 'sine';
               osc.frequency.value = freq;
-              const startTime = ctx.currentTime + (i * 0.1);
+              const startTime = ctx.currentTime + (i * 0.08);
               gain.gain.setValueAtTime(0, startTime);
               gain.gain.linearRampToValueAtTime(0.1, startTime + 0.02);
-              gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.15);
+              gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.14);
               osc.start(startTime);
-              osc.stop(startTime + 0.15);
+              osc.stop(startTime + 0.14);
             });
           } else {
             const osc = ctx.createOscillator();
@@ -574,19 +617,18 @@
             osc.connect(gain);
             gain.connect(ctx.destination);
             osc.type = 'triangle';
-            osc.frequency.setValueAtTime(300, ctx.currentTime);
-            osc.frequency.exponentialRampToValueAtTime(150, ctx.currentTime + 0.4);
+            osc.frequency.setValueAtTime(280, ctx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(140, ctx.currentTime + 0.35);
             gain.gain.setValueAtTime(0, ctx.currentTime);
-            gain.gain.linearRampToValueAtTime(0.1, ctx.currentTime + 0.05);
-            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
+            gain.gain.linearRampToValueAtTime(0.1, ctx.currentTime + 0.04);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
             osc.start(ctx.currentTime);
-            osc.stop(ctx.currentTime + 0.4);
+            osc.stop(ctx.currentTime + 0.35);
           }
-        } catch (e) {
-          console.log("Efek suara diblokir browser.");
-        }
+        } catch (e) {}
       };
 
+      // --- UPLOAD FILE ---
       const handleFileUpload = (e) => {
         const files = Array.from(e.target.files);
         if (!files.length) return;
@@ -603,21 +645,29 @@
           const reader = new FileReader();
           reader.onloadend = () => {
             const base64String = reader.result.split(',')[1];
-            setUploadedFiles(prev => [...prev, { name: file.name, mimeType: file.type, data: base64String, previewUrl: isPdf ? null : reader.result, isPdf: isPdf }]);
+            setUploadedFiles(prev => [...prev, {
+              name: file.name,
+              mimeType: file.type,
+              data: base64String,
+              previewUrl: isPdf ? null : reader.result,
+              isPdf
+            }]);
           };
           reader.readAsDataURL(file);
         });
         if (fileInputRef.current) fileInputRef.current.value = "";
       };
 
-      const removeFile = (indexToRemove) => {
-        setUploadedFiles(prev => prev.filter((_, index) => index !== indexToRemove));
+      const removeFile = (idxToRemove) => {
+        setUploadedFiles(prev => prev.filter((_, idx) => idx !== idxToRemove));
       };
 
+      // --- GENERATE SOAL ---
       const fetchQuestions = async () => {
         if (!activeKey.trim()) {
-            alert("Halo Bolo! Jangan lupa masukkan API Key Gemini kamu dulu di kolom yang tersedia sebelum memulai ya!");
-            return;
+          setTempKeyInput(manualKey);
+          setIsKeyModalOpen(true);
+          return;
         }
 
         setGameState('loading');
@@ -625,48 +675,46 @@
         setShowHint(false);
         setAnswers({});
         setFeedbackMessages({});
-        
-        Object.values(audioCache).forEach(url => URL.revokeObjectURL(url));
-        Object.values(hintAudioCache).forEach(url => URL.revokeObjectURL(url));
-        setAudioCache({});
-        setHintAudioCache({});
+        setResultFilter('all');
+        clearAudioCaches();
 
         const targetCount = config.questionCount;
         const targetLevel = config.level;
         const isTK = config.grade === 'TK / PAUD';
-        
-        let levelPrompt = targetLevel === 'Campuran' 
-            ? "Variasikan tingkat kesulitan (Mudah, Sedang, Sulit)" 
-            : `Semua soal harus memiliki tingkat kesulitan ${targetLevel.toUpperCase()}`;
-
-        let visualPrompt = config.visualMode 
-            ? "MODE VISUAL AKTIF: Wajib gunakan EMOJI, IKON, atau SUSUNAN TEKS KREATIF untuk merepresentasikan soal (misalnya: 🍎 + 🍎 = ?)." 
-            : "";
-
-        let notePrompt = config.specialNote.trim() !== "" 
-            ? `INSTRUKSI KHUSUS DARI PENGGUNA (SANGAT PENTING): "${config.specialNote}".` 
-            : "";
-
         const tingkatSekolahStr = isTK ? 'TK / PAUD' : `SD/MI Kelas ${config.grade}`;
 
-        const promptText = `Buat ${targetCount} soal pilihan ganda untuk anak ${tingkatSekolahStr} ujian ${config.term} mata pelajaran ${config.subject}.
-        Tingkat Kesulitan: ${levelPrompt}.
-        ${visualPrompt}
-        ${isTK ? 'PENTING: Soal untuk anak TK/PAUD harus SANGAT SEDERHANA, gunakan banyak EMOJI, bahasa yang sangat ceria, dan berhubungan dengan kehidupan sehari-hari (hewan, buah, warna, menghitung benda).' : ''}
-        
-        ${uploadedFiles.length > 0
-          ? "SANGAT PENTING: Gunakan informasi dari GAMBAR/DOKUMEN PDF YANG DILAMPIRKAN sebagai acuan utama pembuatan soal." 
-          : "Sumber: Kurikulum Merdeka / Kemenag terbaru Indonesia."}
+        const levelPrompt = targetLevel === 'Campuran'
+          ? "Variasikan tingkat kesulitan (Mudah, Sedang, Sulit) secara proporsional."
+          : `Semua soal harus memiliki tingkat kesulitan ${targetLevel.toUpperCase()}.`;
 
+        const visualPrompt = config.visualMode
+          ? "MODE VISUAL AKTIF: Gunakan EMOJI atau susunan ikon kreatif di dalam teks soal agar menarik untuk anak (contoh: 🍎🍎 + 🍎 = ?)."
+          : "Gunakan teks yang jelas dan rapi tanpa berlebihan memakai emoji.";
+
+        const topicsPrompt = config.selectedTopics.length > 0
+          ? `FOKUS TOPIK / BAB MATERI WAJIB: ${config.selectedTopics.join(', ')}. Pastikan mayoritas soal membahas topik tersebut.`
+          : "";
+
+        const notePrompt = config.specialNote.trim() !== ""
+          ? `INSTRUKSI KHUSUS PENGGUNA (PRIORITAS TINGGI): "${config.specialNote}".`
+          : "";
+
+        const promptText = `Buat tepat ${targetCount} soal pilihan ganda untuk anak ${tingkatSekolahStr} untuk keperluan ${config.term} mata pelajaran ${config.subject}.
+        Tingkat Kesulitan: ${levelPrompt}
+        ${topicsPrompt}
+        ${visualPrompt}
+        ${isTK ? 'PENTING: Soal untuk anak TK/PAUD harus SANGAT SEDERHANA, singkat, ceria, dan dekat dengan kehidupan sehari-hari.' : ''}
+        ${uploadedFiles.length > 0
+          ? "SANGAT PENTING: Gunakan materi dari GAMBAR/DOKUMEN PDF YANG DILAMPIRKAN sebagai acuan utama pembuatan soal."
+          : "Sumber acuan: Kurikulum Merdeka / Kemenag terbaru Indonesia."}
         ${notePrompt}
 
         ATURAN MUTLAK:
-        - Output WAJIB berupa JSON murni.
-        - Format: { "questions": [{"question": "...", "options": ["...", "...", "...", "..."], "correctAnswerIndex": 0, "explanation": "...", "hint": "...", "level": "..."}] }
-        - Sediakan tepat 4 Pilihan Jawaban (A, B, C, D) dalam array. Pilihan jawaban ORA entuk diwiwiti nganggo huruf "A.", "B.", "C.", "D.". Cukup tulisake teks jawabane wae.
-        - "hint" berisi 1 kalimat petunjuk/kisi-kisi rahasia untuk membantu anak menjawab tanpa memberikan jawaban langsung. Gunakan **teks tebal** di kalimat penting jika perlu.
-        - Bahasa ramah anak, ceria.
-        - Penjelasan singkat & edukatif. Gunakan **teks tebal** di bagian penting jika perlu.`;
+        - Output WAJIB JSON murni sesuai skema.
+        - Sediakan tepat 4 pilihan jawaban dalam array "options". JANGAN awali teks pilihan dengan huruf "A.", "B.", "C.", atau "D.".
+        - "topic" berisi nama sub-bab/materi singkat dari soal tersebut (2-4 kata).
+        - "hint" berisi 1 kalimat petunjuk tanpa membocorkan jawaban langsung.
+        - "explanation" berisi pembahasan singkat, jelas, dan ramah anak. Boleh pakai **teks tebal** pada kata kunci.`;
 
         const parts = [{ text: promptText }];
         uploadedFiles.forEach(file => {
@@ -674,7 +722,7 @@
         });
 
         const payload = {
-          contents: [{ parts: parts }],
+          contents: [{ parts }],
           generationConfig: {
             responseMimeType: "application/json",
             responseSchema: {
@@ -691,9 +739,9 @@
                       explanation: { type: "STRING" },
                       hint: { type: "STRING" },
                       level: { type: "STRING" },
-                      subject: { type: "STRING" }
+                      topic: { type: "STRING" }
                     },
-                    required: ["question", "options", "correctAnswerIndex", "explanation", "hint", "level", "subject"]
+                    required: ["question", "options", "correctAnswerIndex", "explanation", "hint", "level", "topic"]
                   }
                 }
               },
@@ -701,365 +749,633 @@
             }
           },
           systemInstruction: {
-            parts: [{ text: `Kamu adalah guru ${tingkatSekolahStr} Indonesia yang kreatif dan ceria.` }]
+            parts: [{ text: `Kamu adalah guru ${tingkatSekolahStr} Indonesia yang kreatif, sabar, dan ceria.` }]
           }
         };
-        
+
         const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${activeKey}`;
-            
+
         let responseData = null;
         let lastErrorMsg = "";
-
-        const delays = [1000, 2000, 4000, 8000, 16000];
+        const delays = [1000, 2000, 4000, 8000];
         let attempt = 0;
 
-        while (attempt < 5) {
-            try {
-                const res = await fetch(url, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
-                if (!res.ok) {
-                    const err = await res.json().catch(() => ({}));
-                    if (res.status === 400 || res.status === 401 || res.status === 403) {
-                         if (err?.error?.message?.includes('too large') || err?.error?.message?.includes('exceeds')) {
-                             throw new Error("Materi PDF yang diunggah terlalu besar/tebal untuk dibaca sekaligus oleh AI. Mohon gunakan file PDF yang lebih kecil atau potong halamannya.");
-                         }
-                         throw new Error("Akses Ditolak (Error 401). Pastikan API Key diisi dengan benar.");
-                    }
-                    if (res.status === 429) {
-                         throw new Error("Waduh, API Key limit (Terlalu banyak request). Tunggu 1 Menit lalu coba lagi ya Bolo!");
-                    }
-                    throw new Error(err?.error?.message || `Gagal menghubungi server (Status: ${res.status})`);
+        while (attempt < 4) {
+          try {
+            const res = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
+            if (!res.ok) {
+              const err = await res.json().catch(() => ({}));
+              if (res.status === 400 || res.status === 401 || res.status === 403) {
+                if (err?.error?.message?.includes('too large') || err?.error?.message?.includes('exceeds')) {
+                  throw new Error("File PDF terlalu besar/tebal. Coba unggah halaman yang lebih sedikit ya.");
                 }
-                responseData = await res.json();
-                break; 
-            } catch (e) {
-                lastErrorMsg = e.message;
-                if (lastErrorMsg.includes("Akses Ditolak") || lastErrorMsg.includes("terlalu besar/tebal") || lastErrorMsg.includes("is not found")) break;
-                
-                attempt++;
-                if (attempt < 5) {
-                    await new Promise(r => setTimeout(r, delays[attempt - 1]));
-                }
+                throw new Error("Akses Ditolak. Pastikan API Key Gemini sudah diisi dengan benar.");
+              }
+              if (res.status === 429) {
+                throw new Error("Batas kuota gratis Gemini tercapai. Tunggu 1 menit lalu coba lagi ya Bolo!");
+              }
+              throw new Error(err?.error?.message || `Gagal menghubungi server (Status: ${res.status})`);
             }
+            responseData = await res.json();
+            break;
+          } catch (e) {
+            lastErrorMsg = e.message;
+            if (lastErrorMsg.includes("Akses Ditolak") || lastErrorMsg.includes("terlalu besar") || lastErrorMsg.includes("1 menit")) break;
+            attempt++;
+            if (attempt < 4) await new Promise(r => setTimeout(r, delays[attempt - 1]));
+          }
         }
 
         try {
-          if (!responseData) throw new Error(lastErrorMsg || "Gagal membuat soal. Periksa koneksi internet Anda.");
-
+          if (!responseData) throw new Error(lastErrorMsg || "Gagal membuat soal. Cek koneksi internet kamu.");
           const textResponse = responseData.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (!textResponse) throw new Error("Balasan dari robot AI kosong.");
-          
-          let cleanJson = textResponse;
+          if (!textResponse) throw new Error("Balasan AI kosong.");
+
+          let cleanJson = textResponse.trim();
           if (cleanJson.startsWith('```json')) cleanJson = cleanJson.substring(7);
           else if (cleanJson.startsWith('```')) cleanJson = cleanJson.substring(3);
           if (cleanJson.endsWith('```')) cleanJson = cleanJson.substring(0, cleanJson.length - 3);
-          
-          const parsedData = JSON.parse(cleanJson.trim());
-          
-          if (parsedData.questions && parsedData.questions.length > 0) {
-            
-            parsedData.questions.forEach(q => {
-                if(q.options && q.options.length > 0 && typeof q.correctAnswerIndex === 'number') {
-                    const correctAnswerText = q.options[q.correctAnswerIndex];
-                    for (let i = q.options.length - 1; i > 0; i--) {
-                        const j = Math.floor(Math.random() * (i + 1));
-                        [q.options[i], q.options[j]] = [q.options[j], q.options[i]];
-                    }
-                    q.correctAnswerIndex = q.options.indexOf(correctAnswerText);
-                }
-            });
 
-            setQuestions(parsedData.questions);
-            setCurrentQuestionIndex(0);
-            setScore(0);
-            setGameState('playing');
-          } else {
-             throw new Error("Daftar soal kosong.");
+          const parsedData = JSON.parse(cleanJson.trim());
+          if (!parsedData.questions || parsedData.questions.length === 0) {
+            throw new Error("Daftar soal kosong.");
           }
+
+          // Acak posisi pilihan jawaban agar tidak monoton
+          parsedData.questions.forEach(q => {
+            if (q.options && q.options.length > 0 && typeof q.correctAnswerIndex === 'number') {
+              const correctText = q.options[q.correctAnswerIndex];
+              for (let i = q.options.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [q.options[i], q.options[j]] = [q.options[j], q.options[i]];
+              }
+              q.correctAnswerIndex = q.options.indexOf(correctText);
+            }
+          });
+
+          setQuestions(parsedData.questions);
+          setCurrentQuestionIndex(0);
+          setGameState('playing');
         } catch (error) {
           setErrorMessage(error.message);
           setGameState('error');
         }
       };
 
+      // --- LOGIKA BERMAIN ---
       const handleOptionClick = (index) => {
         if (isAnswered || !currentQ) return;
-        
-        stopSpeaking(); 
+        stopSpeaking();
         const isCorrect = index === currentQ.correctAnswerIndex;
-        
         playSoundEffect(isCorrect);
-        
-        const feedbackWord = isCorrect 
-            ? praiseWords[Math.floor(Math.random() * praiseWords.length)] 
-            : encourageWords[Math.floor(Math.random() * encourageWords.length)];
-            
+
+        const feedbackWord = isCorrect
+          ? PRAISE_WORDS[Math.floor(Math.random() * PRAISE_WORDS.length)]
+          : ENCOURAGE_WORDS[Math.floor(Math.random() * ENCOURAGE_WORDS.length)];
+
         setAnswers(prev => ({ ...prev, [currentQuestionIndex]: index }));
         setFeedbackMessages(prev => ({ ...prev, [currentQuestionIndex]: feedbackWord }));
-        
-        if (isCorrect) {
-          setScore(prev => prev + 1);
-        }
+      };
+
+      const goToQuestion = (idx) => {
+        stopSpeaking();
+        setCurrentQuestionIndex(idx);
+        setShowHint(false);
+        setIsMapOpen(false);
       };
 
       const handleNextQuestion = () => {
-        stopSpeaking();
         if (currentQuestionIndex < questions.length - 1) {
-          setCurrentQuestionIndex(prev => prev + 1);
-          setIsChatOpen(false);
-          setChatMessages([]);
-          setShowHint(false); 
+          goToQuestion(currentQuestionIndex + 1);
         } else {
+          stopSpeaking();
           setGameState('result');
-          setIsChatOpen(false);
         }
       };
 
       const handlePrevQuestion = () => {
         if (currentQuestionIndex > 0) {
-          stopSpeaking();
-          setCurrentQuestionIndex(prev => prev - 1);
-          setIsChatOpen(false);
-          setChatMessages([]);
-          setShowHint(false);
+          goToQuestion(currentQuestionIndex - 1);
         }
       };
 
-      const handleAskAI = async () => {
-        if (!chatInput.trim() || !currentQ || !activeKey.trim()) return;
+      const handleRetryWrong = () => {
+        const wrongOnly = questions.filter((q, idx) => answers[idx] !== q.correctAnswerIndex);
+        if (wrongOnly.length === 0) return;
+        stopSpeaking();
+        clearAudioCaches();
+        setQuestions(wrongOnly);
+        setAnswers({});
+        setFeedbackMessages({});
+        setCurrentQuestionIndex(0);
+        setShowHint(false);
+        setGameState('playing');
+      };
 
-        const correctAnswerText = String(currentQ.options[currentQ.correctAnswerIndex]);
+      // --- CHAT GURU AI ---
+      const openChatForQuestion = (targetQ) => {
+        stopSpeaking();
+        setChatTargetQuestion(targetQ);
+        setChatMessages([]);
+        setChatInput("");
+        setIsChatOpen(true);
+      };
+
+      const handleAskAI = async (customPrompt = null) => {
+        const textToSend = (customPrompt || chatInput).trim();
+        if (!textToSend || !chatTargetQuestion || !activeKey.trim()) return;
+
+        const correctAnswerText = String(chatTargetQuestion.options[chatTargetQuestion.correctAnswerIndex]);
         const tingkatSekolahStr = config.grade === 'TK / PAUD' ? 'TK / PAUD' : `SD/MI Kelas ${config.grade}`;
 
-        const newMessages = [...chatMessages, { role: "user", text: chatInput }];
-        setChatMessages(newMessages);
-        setChatInput("");
+        setChatMessages(prev => [...prev, { role: "user", text: textToSend }]);
+        if (!customPrompt) setChatInput("");
         setIsChatLoading(true);
 
-        const promptText = `
-        Saya adalah anak ${tingkatSekolahStr}.
-        Saya sedang mengerjakan soal Kuis ${config.subject}.
-        Pertanyaannya: "${currentQ.question}"
+        const promptText = `Saya adalah anak ${tingkatSekolahStr}.
+        Saya sedang belajar ${config.subject}.
+        Soal: "${chatTargetQuestion.question}"
         Jawaban benar: "${correctAnswerText}".
-        Penjelasan: "${currentQ.explanation}"
-        
-        Pertanyaan saya ke kamu: "${chatInput}"
+        Pembahasan: "${chatTargetQuestion.explanation}"
 
-        Tolong jawab pertanyaan saya dengan bahasa yang SANGAT ramah, sederhana, mudah dimengerti anak ${tingkatSekolahStr}, dan gunakan analogi atau perumpamaan yang dekat dengan dunia anak-anak. Jangan panjang-panjang. Berikan pujian kecil. Gunakan **teks tebal** di bagian kalimat penting jika perlu.
-        `;
+        Pertanyaan saya: "${textToSend}"
+
+        Jawab dengan bahasa yang sangat ramah anak, singkat, mudah dipahami, pakai contoh sehari-hari, dan gunakan **teks tebal** pada kata penting.`;
 
         const payload = {
           contents: [{ parts: [{ text: promptText }] }],
           systemInstruction: {
-            parts: [{ text: `Kamu adalah guru ${tingkatSekolahStr} Indonesia yang ramah, penyayang, dan pandai menjelaskan hal rumit menjadi sederhana untuk anak-anak.` }]
+            parts: [{ text: `Kamu adalah guru ${tingkatSekolahStr} Indonesia yang sabar, penyayang, dan ceria.` }]
           }
         };
 
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${activeKey}`;
+        const url = `[https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=$](https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=$){activeKey}`;
 
-        let attempt = 0;
-        let success = false;
-        let responseText = "";
-
-        while (attempt < 5 && !success) {
-            try {
-                const res = await fetch(url, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
-
-                if (!res.ok) {
-                     if (res.status === 429) throw new Error("Waduh, limit API tercapai. Tunggu 1 Menit ya!");
-                     const err = await res.json().catch(() => ({}));
-                     throw new Error(err?.error?.message || `Gagal menghubungi AI (Status: ${res.status})`);
-                }
-
-                const data = await res.json();
-                responseText = data.candidates?.[0]?.content?.parts?.[0]?.text;
-                if(responseText) {
-                    success = true;
-                } else {
-                    throw new Error("Respons AI kosong.");
-                }
-
-            } catch (e) {
-                console.warn(`Gagal memanggil AI, percobaan ${attempt + 1}:`, e.message);
-                if (e.message.includes("1 Menit")) {
-                     responseText = e.message;
-                     success = true; // Anggap sukses untuk menampilkan pesan error ke layar chat
-                     break;
-                }
-                attempt++;
-                if (attempt < 5) {
-                    await new Promise(r => setTimeout(r, Math.pow(2, attempt) * 1000)); 
-                }
-            }
+        try {
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (!res.ok) {
+            if (res.status === 429) throw new Error("Kuota Gemini sedang penuh, tunggu 1 menit ya nak!");
+            throw new Error("Gagal menghubungi Guru AI.");
+          }
+          const data = await res.json();
+          const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || "Maaf, coba ulangi pertanyaannya ya!";
+          setChatMessages(prev => [...prev, { role: "model", text: reply }]);
+        } catch (err) {
+          setChatMessages(prev => [...prev, { role: "model", text: err.message || "Maaf ya nak, koneksi sedang sibuk. Coba lagi sebentar ya! 👓" }]);
+        } finally {
+          setIsChatLoading(false);
         }
-
-        if (success) {
-            setChatMessages(prev => [...prev, { role: "model", text: responseText }]);
-        } else {
-            setChatMessages(prev => [...prev, { role: "model", text: "Maaf ya nak, Guru AI sedang sibuk atau kuota habis. Tunggu sebentar lalu coba lagi ya! 👓" }]);
-        }
-        setIsChatLoading(false);
       };
 
-      const HeaderControls = () => (
-        <div className="w-full flex justify-end gap-2 mb-4">
-          {gameState !== 'config' && (
-            <button onClick={backToHome} className={`p-2 md:p-3 w-10 h-10 md:w-12 md:h-12 flex items-center justify-center rounded-full shadow-md transition-transform active:scale-95 ${isDark ? 'bg-indigo-600 hover:bg-indigo-500 text-white' : 'bg-indigo-500 hover:bg-indigo-600 text-white'}`} title="Kembali ke Beranda">
-              <i className="fas fa-home text-lg"></i>
+      // --- KOMPONEN HEADER TOP BAR ---
+      const TopBar = () => (
+        <div className="w-full max-w-4xl mx-auto flex items-center justify-between gap-2 mb-4">
+          <div className="flex items-center gap-2.5">
+            {gameState !== 'config' ? (
+              <button
+                onClick={backToHome}
+                className={`w-10 h-10 flex items-center justify-center rounded-xl border shadow-sm active:scale-95 transition-all ${isDark ? 'bg-slate-800 border-slate-700 text-white hover:bg-slate-700' : 'bg-white border-slate-200 text-indigo-600 hover:bg-indigo-50'}`}
+                title="Kembali ke Beranda"
+              >
+                <i className="fas fa-home"></i>
+              </button>
+            ) : (
+              <div className="flex items-center gap-2.5">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white shadow-md">
+                  <i className="fas fa-rocket text-lg"></i>
+                </div>
+                <div>
+                  <h1 className={`font-black text-lg leading-none ${textMain}`}>Kuis Petualangan</h1>
+                  <p className={`text-[11px] font-semibold mt-0.5 ${textSub}`}>Kurikulum Merdeka • TK & SD</p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2">
+            {/* Tombol Cepat Toggle Suara saat bermain */}
+            {gameState === 'playing' && (
+              <button
+                onClick={() => setConfig(prev => ({ ...prev, voiceEnabled: !prev.voiceEnabled }))}
+                className={`px-3 h-10 rounded-xl border text-xs font-bold flex items-center gap-1.5 shadow-sm active:scale-95 transition-all ${
+                  config.voiceEnabled
+                    ? (isDark ? 'bg-sky-900/50 border-sky-700 text-sky-300' : 'bg-sky-50 border-sky-200 text-sky-700')
+                    : (isDark ? 'bg-slate-800 border-slate-700 text-slate-400' : 'bg-white border-slate-200 text-slate-500')
+                }`}
+                title="Aktifkan / Matikan Fitur Bacakan Soal"
+              >
+                <i className={`fas ${config.voiceEnabled ? 'fa-volume-up' : 'fa-volume-mute'}`}></i>
+                <span className="hidden sm:inline">{config.voiceEnabled ? 'Suara ON' : 'Suara OFF'}</span>
+              </button>
+            )}
+
+            {/* Tombol API Key */}
+            {gameState === 'config' && (
+              <button
+                onClick={() => { setTempKeyInput(manualKey); setIsKeyModalOpen(true); }}
+                className={`px-3 h-10 rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-sm active:scale-95 transition-all ${
+                  manualKey
+                    ? (isDark ? 'bg-emerald-900/50 text-emerald-300 border border-emerald-700' : 'bg-emerald-50 text-emerald-700 border border-emerald-200')
+                    : 'bg-orange-500 text-white animate-pulse'
+                }`}
+              >
+                <i className="fas fa-key"></i>
+                <span>{manualKey ? 'API Aktif' : 'Isi API Key'}</span>
+              </button>
+            )}
+
+            {/* Tombol Tema */}
+            <button
+              onClick={toggleTheme}
+              className={`w-10 h-10 flex items-center justify-center rounded-xl border shadow-sm active:scale-95 transition-all ${isDark ? 'bg-slate-800 border-slate-700 text-amber-400' : 'bg-white border-slate-200 text-amber-500'}`}
+              title="Ganti Tema"
+            >
+              <i className={`fas ${isDark ? 'fa-moon' : 'fa-sun'}`}></i>
             </button>
-          )}
-          {gameState === 'config' && (
-            <button onClick={() => { setTempKeyInput(manualKey); setIsKeyModalOpen(true); }} className={`p-2 md:p-3 w-10 h-10 md:w-12 md:h-12 flex items-center justify-center rounded-full shadow-md transition-transform active:scale-95 ${manualKey ? 'bg-green-500 text-white' : 'bg-orange-500 text-white'}`} title="Masukkan API Key">
-              <i className="fas fa-key text-lg"></i>
-            </button>
-          )}
-          <button onClick={toggleTheme} className={`p-2 md:p-3 w-10 h-10 md:w-12 md:h-12 flex items-center justify-center rounded-full shadow-md transition-transform active:scale-95 ${isDark ? 'bg-slate-700 text-yellow-400 border border-slate-600' : 'bg-white text-orange-500 border border-gray-200'}`} title="Ganti Tema">
-            {isDark ? <i className="fas fa-moon text-lg"></i> : <i className="fas fa-sun text-lg"></i>}
-          </button>
+          </div>
         </div>
       );
 
+      // ==========================================
+      // 1. HALAMAN KONFIGURASI & EKSPLORASI MATERI
+      // ==========================================
       if (gameState === 'config') {
         return (
-          <div className={`min-h-screen ${bgMain} flex flex-col items-center p-3 md:p-6 font-sans transition-colors duration-500 pt-10`}>
-            
-            <div className="w-full max-w-md md:max-w-2xl lg:max-w-5xl">
-              <HeaderControls />
-            </div>
+          <div className={`min-h-screen ${bgMain} px-3 pt-4 pb-28 md:p-6 transition-colors duration-300`}>
+            <TopBar/>
 
-            <div className={`w-full max-w-md md:max-w-2xl lg:max-w-5xl ${cardBg} border-4 rounded-[2rem] md:rounded-[2.5rem] p-5 md:p-8 lg:p-10 shadow-2xl relative overflow-hidden transition-colors duration-500`}>
-              <div className="flex justify-center mb-4 md:mb-6">
-                <div className={`w-16 h-16 md:w-20 md:h-20 flex items-center justify-center rounded-2xl md:rounded-3xl shadow-[0_6px_0_0_rgba(0,0,0,0.2)] transform -rotate-6 ${isDark ? 'bg-indigo-600' : 'bg-gradient-to-b from-yellow-300 to-yellow-500'}`}>
-                  <i className="fas fa-rocket text-3xl md:text-4xl text-white drop-shadow-md"></i>
+            <div className="w-full max-w-4xl mx-auto space-y-4">
+
+              {/* STEP 1: PILIH JENJANG / KELAS */}
+              <div className={`${cardBg} border rounded-3xl p-4 md:p-5 shadow-sm`}>
+                <div className="flex items-center justify-between mb-3">
+                  <span className={`text-xs font-extrabold uppercase tracking-wider flex items-center gap-2 ${isDark ? 'text-indigo-400' : 'text-indigo-600'}`}>
+                    <span className="w-5 h-5 rounded-full bg-indigo-500 text-white flex items-center justify-center text-[10px]">1</span>
+                    Pilih Kelas
+                  </span>
+                  <span className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-indigo-50 text-indigo-700'}`}>
+                    {config.grade === 'TK / PAUD' ? 'TK / PAUD' : `Kelas ${config.grade} SD/MI`}
+                  </span>
+                </div>
+                <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+                  {GRADES.map(g => {
+                    const active = config.grade === g;
+                    return (
+                      <button
+                        key={g}
+                        onClick={() => handleGradeChange(g)}
+                        className={`shrink-0 px-4 py-2.5 rounded-2xl font-extrabold text-sm transition-all active:scale-95 border-2 ${
+                          active
+                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-md shadow-indigo-500/25'
+                            : (isDark ? 'bg-slate-800 border-slate-700 text-slate-300 hover:border-slate-600' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-indigo-50')
+                        }`}
+                      >
+                        {g === 'TK / PAUD' ? '🎈 TK / PAUD' : `Kelas ${g}`}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
-              <h1 className={`text-3xl md:text-4xl lg:text-5xl font-black text-center mb-2 md:mb-3 tracking-tight ${textMain}`}>Kuis Petualangan</h1>
-              <p className={`text-center mb-6 md:mb-8 font-bold text-sm md:text-lg ${textSub}`}>Atur misimu, menangkan trofi!</p>
 
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-10">
-                <div className="space-y-4 md:space-y-5">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5">
-                    <div>
-                      <label className={`block font-bold mb-1 md:mb-2 text-sm md:text-base ${textMain}`}>Kelas</label>
-                      <select value={config.grade} onChange={(e) => setConfig({...config, grade: e.target.value})} className={`w-full p-3 rounded-xl font-bold outline-none border-2 shadow-sm text-sm md:text-base ${inputBg}`}>
-                        {grades.map(g => <option key={g} value={g}>{g === 'TK / PAUD' ? g : `Kelas ${g} SD/MI`}</option>)}
-                      </select>
-                    </div>
-                    <div>
-                      <label className={`block font-bold mb-1 md:mb-2 text-sm md:text-base ${textMain}`}>Periode</label>
-                      <select value={config.term} onChange={(e) => setConfig({...config, term: e.target.value})} className={`w-full p-3 rounded-xl font-bold outline-none border-2 shadow-sm text-sm md:text-base ${inputBg}`}>
-                        {terms.map(t => <option key={t} value={t}>{t}</option>)}
-                      </select>
-                    </div>
+              {/* STEP 2: EKSPLORASI MATA PELAJARAN & TOPIK */}
+              <div className={`${cardBg} border rounded-3xl p-4 md:p-5 shadow-sm`}>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                  <span className={`text-xs font-extrabold uppercase tracking-wider flex items-center gap-2 ${isDark ? 'text-indigo-400' : 'text-indigo-600'}`}>
+                    <span className="w-5 h-5 rounded-full bg-indigo-500 text-white flex items-center justify-center text-[10px]">2</span>
+                    Eksplorasi Mata Pelajaran & Materi
+                  </span>
+                  {/* Kotak Pencarian Cepat */}
+                  <div className="relative w-full sm:w-56">
+                    <i className="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400"></i>
+                    <input
+                      type="text"
+                      value={subjectSearch}
+                      onChange={e => {
+                        setSubjectSearch(e.target.value);
+                        if (e.target.value.trim()) setSubjectCategory('Semua');
+                      }}
+                      placeholder="Cari mapel atau bab..."
+                      className={`w-full pl-8 pr-8 py-2 rounded-xl border text-xs font-semibold outline-none focus:ring-2 focus:ring-indigo-400 ${inputBg}`}
+                    />
+                    {subjectSearch && (
+                      <button onClick={() => setSubjectSearch('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                        <i className="fas fa-times-circle text-xs"></i>
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Filter Tab Kategori */}
+                <div className="flex gap-1.5 overflow-x-auto no-scrollbar mb-3 pb-0.5">
+                  {CATEGORIES.map(cat => (
+                    <button
+                      key={cat}
+                      onClick={() => setSubjectCategory(cat)}
+                      className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                        subjectCategory === cat
+                          ? (isDark ? 'bg-indigo-500 text-white' : 'bg-slate-800 text-white')
+                          : (isDark ? 'bg-slate-800 text-slate-400 hover:text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200')
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Grid Mata Pelajaran */}
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 max-h-52 overflow-y-auto pr-1">
+                  {filteredSubjects.map(subj => {
+                    const active = config.subject === subj.name;
+                    return (
+                      <button
+                        key={subj.name}
+                        onClick={() => handleSelectSubject(subj.name)}
+                        className={`p-2.5 rounded-2xl border-2 text-left transition-all active:scale-95 flex items-center gap-2 ${
+                          active
+                            ? (isDark ? 'bg-indigo-900/60 border-indigo-400 text-white' : 'bg-indigo-50 border-indigo-500 text-indigo-900 shadow-sm')
+                            : (isDark ? 'bg-slate-800/70 border-slate-700/80 text-slate-300 hover:border-slate-600' : 'bg-white border-slate-200/80 text-slate-700 hover:border-indigo-200')
+                        }`}
+                      >
+                        <span className="text-xl shrink-0">{subj.icon}</span>
+                        <span className="text-xs font-bold leading-tight line-clamp-2">{subj.name}</span>
+                      </button>
+                    );
+                  })}
+                  {filteredSubjects.length === 0 && (
+                    <p className={`col-span-full text-center py-4 text-xs font-semibold ${textSub}`}>Mapel tidak ditemukan.</p>
+                  )}
+                </div>
+
+                {/* Chip Rekomendasi Bab / Topik Dinamis */}
+                <div className={`mt-4 p-3.5 rounded-2xl border ${subCardBg}`}>
+                  <div className="flex items-center justify-between mb-2">
+                    <span className={`text-xs font-extrabold flex items-center gap-1.5 ${textMain}`}>
+                      <i className="fas fa-compass text-indigo-500"></i>
+                      Fokus Topik / Bab ({activeSubjectObj.icon} {config.subject})
+                    </span>
+                    {config.selectedTopics.length > 0 && (
+                      <button
+                        onClick={() => setConfig(prev => ({ ...prev, selectedTopics: [] }))}
+                        className="text-[11px] font-bold text-rose-500 hover:underline"
+                      >
+                        Reset ({config.selectedTopics.length})
+                      </button>
+                    )}
+                  </div>
+                  <p className={`text-[11px] mb-2.5 ${textSub}`}>
+                    Ketuk topik di bawah jika ingin fokus ke materi tertentu (boleh pilih lebih dari satu, atau kosongkan untuk materi umum):
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {activeSubjectObj.topics.map(topic => {
+                      const selected = config.selectedTopics.includes(topic);
+                      return (
+                        <button
+                          key={topic}
+                          onClick={() => toggleTopic(topic)}
+                          className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-all active:scale-95 flex items-center gap-1.5 ${
+                            selected
+                              ? 'bg-emerald-500 border-emerald-500 text-white shadow-sm'
+                              : (isDark ? 'bg-slate-800 border-slate-600 text-slate-300 hover:border-indigo-400' : 'bg-white border-slate-200 text-slate-700 hover:border-indigo-300')
+                          }`}
+                        >
+                          {selected && <i className="fas fa-check text-[10px]"></i>}
+                          {topic}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              {/* STEP 3: PENGATURAN KUIS & FITUR SUARA (SEMUA KELAS) */}
+              <div className={`${cardBg} border rounded-3xl p-4 md:p-5 shadow-sm space-y-4`}>
+                <span className={`text-xs font-extrabold uppercase tracking-wider flex items-center gap-2 ${isDark ? 'text-indigo-400' : 'text-indigo-600'}`}>
+                  <span className="w-5 h-5 rounded-full bg-indigo-500 text-white flex items-center justify-center text-[10px]">3</span>
+                  Pengaturan Soal & Suara
+                </span>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className={`block text-xs font-bold mb-1.5 ${textSub}`}>Periode Ujian</label>
+                    <select
+                      value={config.term}
+                      onChange={e => setConfig({ ...config, term: e.target.value })}
+                      className={`w-full p-2.5 rounded-xl border text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-400 ${inputBg}`}
+                    >
+                      {TERMS.map(t => <option key={t} value={t}>{t}</option>)}
+                    </select>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5">
-                    <div>
-                      <label className={`block font-bold mb-1 md:mb-2 text-sm md:text-base ${textMain}`}>Mata Pelajaran</label>
-                      <select value={config.subject} onChange={(e) => setConfig({...config, subject: e.target.value})} className={`w-full p-3 rounded-xl font-bold outline-none border-2 shadow-sm text-sm md:text-base ${inputBg}`}>
-                        {subjects.map(s => <option key={s} value={s}>{s}</option>)}
-                      </select>
-                    </div>
-                    <div>
-                      <label className={`block font-bold mb-1 md:mb-2 text-sm md:text-base ${textMain}`}>Level Awal</label>
-                      <select value={config.level} onChange={(e) => setConfig({...config, level: e.target.value})} className={`w-full p-3 rounded-xl font-bold outline-none border-2 shadow-sm text-sm md:text-base ${inputBg}`}>
-                        {levels.map(l => <option key={l} value={l}>{l === 'Campuran' ? 'Campuran' : `Level ${l}`}</option>)}
-                      </select>
-                    </div>
+                  <div>
+                    <label className={`block text-xs font-bold mb-1.5 ${textSub}`}>Tingkat Kesulitan</label>
+                    <select
+                      value={config.level}
+                      onChange={e => setConfig({ ...config, level: e.target.value })}
+                      className={`w-full p-2.5 rounded-xl border text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-400 ${inputBg}`}
+                    >
+                      {LEVELS.map(l => <option key={l} value={l}>{l === 'Campuran' ? '🎲 Campuran' : `Level ${l}`}</option>)}
+                    </select>
                   </div>
 
-                  <div className={`grid ${showVoiceFeature ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1'} gap-4 md:gap-5`}>
-                    <div>
-                      <label className={`block font-bold mb-1 md:mb-2 text-sm md:text-base ${textMain}`}>Jumlah Soal</label>
-                      <select value={config.questionCount} onChange={(e) => setConfig({...config, questionCount: parseInt(e.target.value)})} className={`w-full p-3 rounded-xl font-bold outline-none border-2 shadow-sm text-sm md:text-base ${inputBg}`}>
-                        {questionCounts.map(c => <option key={c} value={c}>{c} Soal</option>)}
-                      </select>
+                  <div>
+                    <label className={`block text-xs font-bold mb-1.5 ${textSub}`}>Jumlah Soal</label>
+                    <select
+                      value={config.questionCount}
+                      onChange={e => setConfig({ ...config, questionCount: parseInt(e.target.value) })}
+                      className={`w-full p-2.5 rounded-xl border text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-400 ${inputBg}`}
+                    >
+                      {QUESTION_COUNTS.map(c => <option key={c} value={c}>{c} Soal</option>)}
+                    </select>
+                  </div>
+                </div>
+
+                {/* SAKELAR SUARA (TERBUKA UNTUK SEMUA KELAS) & MODE VISUAL */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {/* Toggle Fitur Bacakan Soal */}
+                  <div className={`p-3.5 rounded-2xl border-2 transition-all ${config.voiceEnabled ? (isDark ? 'bg-sky-900/25 border-sky-500/70' : 'bg-sky-50/80 border-sky-300') : subCardBg}`}>
+                    <div
+                      onClick={() => setConfig({ ...config, voiceEnabled: !config.voiceEnabled })}
+                      className="flex items-center justify-between cursor-pointer"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${config.voiceEnabled ? 'bg-sky-500 text-white shadow-sm' : (isDark ? 'bg-slate-700 text-slate-400' : 'bg-slate-200 text-slate-500')}`}>
+                          <i className={`fas ${config.voiceEnabled ? 'fa-volume-up' : 'fa-volume-mute'} text-lg`}></i>
+                        </div>
+                        <div>
+                          <h3 className={`font-extrabold text-sm ${textMain}`}>Fitur Bacakan Soal</h3>
+                          <p className={`text-[11px] ${textSub}`}>Tersedia untuk semua kelas (TK - 6)</p>
+                        </div>
+                      </div>
+                      {/* Switch UI */}
+                      <div className={`w-12 h-6 rounded-full p-0.5 transition-colors shrink-0 ${config.voiceEnabled ? 'bg-sky-500' : (isDark ? 'bg-slate-600' : 'bg-slate-300')}`}>
+                        <div className={`w-5 h-5 rounded-full bg-white shadow-sm transform transition-transform ${config.voiceEnabled ? 'translate-x-6' : 'translate-x-0'}`}></div>
+                      </div>
                     </div>
-                    
-                    {showVoiceFeature && (
-                      <div>
-                        <label className={`block font-bold mb-1 md:mb-2 text-sm md:text-base ${textMain}`}>Pilih Suara</label>
-                        <select value={config.voice} onChange={(e) => setConfig({...config, voice: e.target.value})} className={`w-full p-3 rounded-xl font-bold outline-none border-2 shadow-sm text-sm md:text-base ${inputBg}`}>
-                          {voices.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
+
+                    {config.voiceEnabled && (
+                      <div className="mt-3 pt-3 border-t border-sky-200/50 dark:border-sky-800/50 animate-fade-in">
+                        <label className={`block text-[11px] font-bold mb-1 ${textSub}`}>Pilih Karakter Suara:</label>
+                        <select
+                          value={config.voice}
+                          onChange={e => setConfig({ ...config, voice: e.target.value })}
+                          className={`w-full p-2 rounded-xl border text-xs font-bold outline-none ${inputBg}`}
+                        >
+                          {VOICES.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
                         </select>
-                        <p className={`text-[10px] md:text-xs mt-2 ${textSub}`}>💡 Tips: Coba suara <b>Bunda Pendongeng</b> atau <b>Ksatria!</b></p>
                       </div>
                     )}
                   </div>
 
-                  <div className={`flex items-center justify-between p-3 md:p-4 rounded-xl border-2 cursor-pointer transition-all ${config.visualMode ? (isDark ? 'bg-emerald-900/30 border-emerald-500' : 'bg-emerald-50 border-emerald-300') : (isDark ? 'bg-slate-700 border-slate-600' : 'bg-gray-50 border-gray-200')}`} onClick={() => setConfig({...config, visualMode: !config.visualMode})}>
+                  {/* Toggle Mode Visual Emoji */}
+                  <div
+                    onClick={() => setConfig({ ...config, visualMode: !config.visualMode })}
+                    className={`p-3.5 rounded-2xl border-2 cursor-pointer transition-all flex items-center justify-between self-start ${config.visualMode ? (isDark ? 'bg-emerald-900/25 border-emerald-500/70' : 'bg-emerald-50/80 border-emerald-300') : subCardBg}`}
+                  >
                     <div className="flex items-center gap-3">
-                      <div className={`p-2 rounded-lg flex items-center justify-center ${config.visualMode ? 'bg-emerald-500 text-white' : 'bg-gray-300 text-gray-500'}`}>
-                        <i className="fas fa-image text-lg md:text-xl"></i>
+                      <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${config.visualMode ? 'bg-emerald-500 text-white shadow-sm' : (isDark ? 'bg-slate-700 text-slate-400' : 'bg-slate-200 text-slate-500')}`}>
+                        <i className="fas fa-icons text-lg"></i>
                       </div>
                       <div>
-                        <h3 className={`font-bold text-sm md:text-base ${textMain}`}>Mode Visual (Emoji)</h3>
-                        <p className={`text-[10px] md:text-xs ${textSub}`}>Soal menggunakan ikon & emoji</p>
+                        <h3 className={`font-extrabold text-sm ${textMain}`}>Mode Visual (Emoji)</h3>
+                        <p className={`text-[11px] ${textSub}`}>Soal lebih seru pakai ikon & emoji</p>
                       </div>
                     </div>
-                    <div className={`w-5 h-5 md:w-6 md:h-6 rounded-full border-2 flex items-center justify-center shrink-0 ${config.visualMode ? 'bg-emerald-500 border-emerald-500' : 'border-gray-400'}`}>
-                      {config.visualMode && <i className="fas fa-check text-[10px] md:text-xs text-white"></i>}
+                    <div className={`w-12 h-6 rounded-full p-0.5 transition-colors shrink-0 ${config.visualMode ? 'bg-emerald-500' : (isDark ? 'bg-slate-600' : 'bg-slate-300')}`}>
+                      <div className={`w-5 h-5 rounded-full bg-white shadow-sm transform transition-transform ${config.visualMode ? 'translate-x-6' : 'translate-x-0'}`}></div>
                     </div>
-                  </div>
-                </div>
-
-                <div className={`border-2 border-dashed rounded-2xl md:rounded-3xl p-4 md:p-5 relative transition-all flex flex-col items-center h-full ${isDark ? 'border-slate-600 bg-slate-800/50' : 'border-indigo-200 bg-indigo-50/50'}`}>
-                  
-                  <div className="text-center w-full mb-3 md:mb-4">
-                    <input type="file" accept="image/*,application/pdf" multiple onChange={handleFileUpload} className="hidden" id="file-upload" ref={fileInputRef} />
-                    <label htmlFor="file-upload" className="cursor-pointer inline-flex items-center justify-center gap-2 bg-indigo-500 text-white font-bold text-sm md:text-base px-6 py-3 rounded-xl shadow-md hover:scale-105 transition-transform w-full sm:w-auto">
-                      <i className="fas fa-upload text-lg"></i> Upload File / Foto Materi
-                    </label>
-                    <p className={`text-[10px] md:text-xs mt-2 ${textSub}`}>Bisa tambah maks. 5 materi (Foto / PDF). Maks 50MB/file.</p>
-                  </div>
-
-                  {uploadedFiles.length > 0 && (
-                    <div className="w-full flex flex-wrap justify-center gap-2 md:gap-3 mb-3 md:mb-4 p-2 md:p-3 bg-white/10 rounded-xl border border-gray-300/30 max-h-32 md:max-h-40 overflow-y-auto">
-                      {uploadedFiles.map((file, idx) => (
-                        <div key={idx} className="relative group w-16 h-20 md:w-20 md:h-24 flex flex-col items-center">
-                          <div className={`w-12 h-12 md:w-16 md:h-16 rounded-lg border-2 shadow-sm overflow-hidden flex items-center justify-center ${isDark ? 'bg-slate-700 border-slate-500' : 'bg-white border-gray-300'}`}>
-                            {file.isPdf ? <i className="fas fa-file-pdf text-2xl md:text-3xl text-red-500"></i> : <img src={file.previewUrl} alt="Preview" className="w-full h-full object-cover" />}
-                          </div>
-                          <span className="text-[9px] md:text-[10px] w-full text-center truncate mt-1 font-semibold">{String(file.name)}</span>
-                          <button onClick={() => removeFile(idx)} className="absolute -top-1 -right-1 md:-top-2 md:-right-2 bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity shadow-md">
-                            <i className="fas fa-trash text-[10px]"></i>
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  <div className={`w-full p-2 md:p-3 rounded-xl md:rounded-2xl border mt-auto ${isDark ? 'bg-slate-700 border-slate-600' : 'bg-white border-indigo-100'}`}>
-                    <label className={`flex items-center gap-1 md:gap-2 text-xs md:text-sm font-bold mb-1 md:mb-2 ${isDark ? 'text-indigo-300' : 'text-indigo-700'}`}>
-                      <i className="fas fa-pen text-xs"></i> Pesan Khusus (Opsional)
-                    </label>
-                    <textarea value={config.specialNote} onChange={(e) => setConfig({...config, specialNote: e.target.value})} placeholder="Contoh: Fokus buat soal tentang dongeng si kancil ya..." className={`w-full p-2 md:p-3 rounded-lg md:rounded-xl text-xs md:text-sm outline-none border transition-all resize-none h-16 md:h-20 ${isDark ? 'bg-slate-800 border-slate-600 text-white focus:border-indigo-500' : 'bg-gray-50 border-gray-200 text-gray-700 focus:border-indigo-400 focus:bg-white'}`} />
                   </div>
                 </div>
               </div>
 
-              <button onClick={() => fetchQuestions(false)} className="w-full bg-gradient-to-r from-green-500 to-emerald-600 text-white font-black text-xl md:text-2xl py-3 md:py-4 rounded-xl md:rounded-2xl shadow-[0_4px_0_0_rgba(21,128,61,1)] md:shadow-[0_6px_0_0_rgba(21,128,61,1)] hover:translate-y-[2px] hover:shadow-[0_2px_0_0_rgba(21,128,61,1)] md:hover:shadow-[0_4px_0_0_rgba(21,128,61,1)] active:translate-y-[4px] md:active:translate-y-[6px] active:shadow-none transition-all flex items-center justify-center gap-2 mt-6 lg:mt-8">
-                Mulai Petualangan <i className="fas fa-arrow-right ml-2 text-lg"></i>
-              </button>
+              {/* STEP 4: UPLOAD MATERI & PESAN KHUSUS (BISA DILIPAT AGAR RINGKAS DI HP) */}
+              <div className={`${cardBg} border rounded-3xl overflow-hidden shadow-sm`}>
+                <button
+                  onClick={() => setShowAdvancedUpload(!showAdvancedUpload)}
+                  className="w-full p-4 md:p-5 flex items-center justify-between text-left"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <span className="w-7 h-7 rounded-xl bg-purple-100 dark:bg-purple-900/50 text-purple-600 dark:text-purple-300 flex items-center justify-center text-xs">
+                      <i className="fas fa-file-upload"></i>
+                    </span>
+                    <div>
+                      <h3 className={`text-sm font-extrabold ${textMain}`}>
+                        Upload Foto/PDF Materi & Catatan Khusus
+                        {(uploadedFiles.length > 0 || config.specialNote.trim()) && (
+                          <span className="ml-2 px-2 py-0.5 text-[10px] rounded-full bg-indigo-500 text-white">Aktif</span>
+                        )}
+                      </h3>
+                      <p className={`text-[11px] ${textSub}`}>Opsional • Buat soal langsung dari foto LKS / buku catatan</p>
+                    </div>
+                  </div>
+                  <i className={`fas fa-chevron-down text-xs transition-transform ${showAdvancedUpload ? 'rotate-180' : ''} ${textSub}`}></i>
+                </button>
+
+                {showAdvancedUpload && (
+                  <div className="px-4 pb-4 md:px-5 md:pb-5 space-y-3 border-t border-slate-100 dark:border-slate-800 pt-4 animate-fade-in">
+                    <div>
+                      <input type="file" accept="image/*,application/pdf" multiple onChange={handleFileUpload} className="hidden" id="file-upload" ref={fileInputRef} />
+                      <label htmlFor="file-upload" className={`cursor-pointer w-full border-2 border-dashed rounded-2xl p-4 flex flex-col items-center justify-center gap-1.5 transition-all ${isDark ? 'border-slate-700 bg-slate-800/50 hover:border-indigo-400' : 'border-indigo-200 bg-indigo-50/50 hover:bg-indigo-50'}`}>
+                        <i className="fas fa-cloud-upload-alt text-2xl text-indigo-500"></i>
+                        <span className={`text-xs font-extrabold ${textMain}`}>Pilih Foto Buku / File PDF (Maks. 5)</span>
+                        <span className={`text-[11px] ${textSub}`}>AI akan membaca isi foto/PDF lalu membuatkan soalnya</span>
+                      </label>
+                    </div>
+
+                    {uploadedFiles.length > 0 && (
+                      <div className="flex flex-wrap gap-2">
+                        {uploadedFiles.map((file, idx) => (
+                          <div key={idx} className={`relative flex items-center gap-2 px-2.5 py-1.5 rounded-xl border ${subCardBg}`}>
+                            {file.isPdf ? (
+                              <i className="fas fa-file-pdf text-rose-500"></i>
+                            ) : (
+                              <img src={file.previewUrl} alt="Preview" className="w-7 h-7 rounded-lg object-cover" />
+                            )}
+                            <span className={`text-xs font-bold max-w-[120px] truncate ${textMain}`}>{file.name}</span>
+                            <button onClick={() => removeFile(idx)} className="text-rose-500 hover:text-rose-600 ml-1">
+                              <i className="fas fa-times-circle"></i>
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    <div>
+                      <label className={`block text-xs font-bold mb-1.5 ${textMain}`}>
+                        <i className="fas fa-pen-nib mr-1 text-indigo-500"></i> Catatan / Request Khusus
+                      </label>
+                      <textarea
+                        value={config.specialNote}
+                        onChange={e => setConfig({ ...config, specialNote: e.target.value })}
+                        placeholder="Contoh: Buat soal cerita tentang belanja di pasar, atau pakai nama tokoh Budi dan Ani..."
+                        className={`w-full p-3 rounded-xl border text-xs font-medium outline-none focus:ring-2 focus:ring-indigo-400 resize-none h-20 ${inputBg}`}
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
-            
-            {/* MODAL API KEY RAHASIA */}
+
+            {/* FLOATING BOTTOM START BAR (NYAMAN DI JEMPOL HP) */}
+            <div className={`fixed bottom-0 left-0 right-0 z-40 p-3 backdrop-blur-xl border-t ${isDark ? 'bg-slate-950/90 border-slate-800' : 'bg-white/90 border-slate-200'}`}>
+              <div className="max-w-4xl mx-auto flex items-center justify-between gap-3">
+                <div className="hidden sm:block">
+                  <p className={`text-xs font-extrabold ${textMain}`}>
+                    {config.grade === 'TK / PAUD' ? 'TK / PAUD' : `Kelas ${config.grade}`} • {config.subject}
+                  </p>
+                  <p className={`text-[11px] font-semibold ${textSub}`}>
+                    {config.questionCount} Soal • {config.voiceEnabled ? '🔊 Suara Aktif' : '🔇 Tanpa Suara'}
+                    {config.selectedTopics.length > 0 ? ` • ${config.selectedTopics.length} Topik` : ''}
+                  </p>
+                </div>
+                <button
+                  onClick={fetchQuestions}
+                  className="w-full sm:w-auto sm:px-8 bg-gradient-to-r from-indigo-600 to-emerald-500 hover:from-indigo-500 hover:to-emerald-400 text-white font-black text-base py-3.5 px-6 rounded-2xl shadow-lg shadow-indigo-500/25 active:scale-[0.98] transition-all flex items-center justify-center gap-2"
+                >
+                  <span>Mulai Kuis ({config.questionCount} Soal)</span>
+                  <i className="fas fa-rocket"></i>
+                </button>
+              </div>
+            </div>
+
+            {/* MODAL API KEY */}
             {isKeyModalOpen && (
               <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-                <div className={`w-full max-w-sm rounded-[2rem] shadow-2xl p-6 relative ${isDark ? 'bg-slate-800 border-slate-600' : 'bg-white'}`}>
-                  <h2 className="text-xl font-black mb-4">🔑 Kunci Akses AI</h2>
-                  <p className="text-sm mb-4 opacity-70">Tempel API Key Gemini kamu di sini agar robot bisa berbicara dan membuat soal.</p>
-                  <input type="password" value={tempKeyInput} onChange={(e) => setTempKeyInput(e.target.value)} placeholder="AIzaSy..." className="w-full p-3 rounded-xl border mb-4 text-gray-800 focus:ring-2 focus:ring-orange-400 outline-none" />
+                <div className={`w-full max-w-sm rounded-3xl shadow-2xl p-6 border ${cardBg}`}>
+                  <div className="flex items-center justify-between mb-3">
+                    <h2 className={`text-lg font-black ${textMain}`}>🔑 Kunci Akses Gemini AI</h2>
+                    <button onClick={() => setIsKeyModalOpen(false)} className={textSub}><i className="fas fa-times"></i></button>
+                  </div>
+                  <p className={`text-xs mb-4 leading-relaxed ${textSub}`}>
+                    Tempel API Key Gemini kamu agar aplikasi bisa membuat soal dan membacakan suara. Key hanya tersimpan aman di HP ini.
+                  </p>
+                  <input
+                    type="password"
+                    value={tempKeyInput}
+                    onChange={e => setTempKeyInput(e.target.value)}
+                    placeholder="AIzaSy..."
+                    className={`w-full p-3 rounded-xl border mb-4 text-sm font-mono outline-none focus:ring-2 focus:ring-indigo-400 ${inputBg}`}
+                  />
                   <div className="flex gap-2">
-                     <button onClick={() => { localStorage.removeItem('gemini_api_key'); setManualKey(""); setIsKeyModalOpen(false); }} className="flex-1 py-3 font-bold rounded-xl bg-gray-200 text-gray-700">Hapus</button>
-                     <button onClick={() => { setManualKey(tempKeyInput); localStorage.setItem('gemini_api_key', tempKeyInput); setIsKeyModalOpen(false); }} className="flex-[2] py-3 font-bold rounded-xl bg-orange-500 text-white shadow-lg">Simpan</button>
+                    <button
+                      onClick={() => { localStorage.removeItem('gemini_api_key'); setManualKey(""); setTempKeyInput(""); setIsKeyModalOpen(false); }}
+                      className={`flex-1 py-2.5 text-xs font-bold rounded-xl ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-600'}`}
+                    >
+                      Hapus
+                    </button>
+                    <button
+                      onClick={() => { setManualKey(tempKeyInput); localStorage.setItem('gemini_api_key', tempKeyInput); setIsKeyModalOpen(false); }}
+                      className="flex-[2] py-2.5 text-xs font-extrabold rounded-xl bg-indigo-600 text-white shadow-md"
+                    >
+                      Simpan Kunci
+                    </button>
                   </div>
                 </div>
               </div>
@@ -1068,324 +1384,619 @@
         );
       }
 
+      // ==========================================
+      // 2. HALAMAN LOADING
+      // ==========================================
       if (gameState === 'loading') {
         return (
-          <div className={`min-h-screen flex flex-col items-center justify-center p-4 overflow-hidden relative ${isDark ? 'bg-slate-900 text-white' : 'bg-indigo-500 text-white'}`}>
+          <div className={`min-h-screen flex flex-col items-center justify-center p-4 overflow-hidden relative ${isDark ? 'bg-slate-950 text-white' : 'bg-indigo-600 text-white'}`}>
             <div className="rocket-wrapper">
-              <div className="rocket-up-1"><i className="fas fa-rocket text-[80px] md:text-[120px] text-yellow-400 drop-shadow-[0_10px_20px_rgba(250,204,21,0.8)] -rotate-45"></i></div>
-              <div className="rocket-up-2"><i className="fas fa-rocket text-[60px] md:text-[80px] text-pink-400 drop-shadow-[0_10px_10px_rgba(244,114,182,0.8)] -rotate-45"></i></div>
-              <div className="rocket-up-3"><i className="fas fa-rocket text-[50px] md:text-[70px] text-sky-300 drop-shadow-[0_10px_10px_rgba(125,211,252,0.8)] -rotate-45"></i></div>
+              <div className="rocket-up-1"><i className="fas fa-rocket text-[70px] md:text-[100px] text-amber-300 -rotate-45"></i></div>
+              <div className="rocket-up-2"><i className="fas fa-rocket text-[50px] md:text-[70px] text-pink-300 -rotate-45"></i></div>
+              <div className="rocket-up-3"><i className="fas fa-rocket text-[45px] md:text-[60px] text-sky-300 -rotate-45"></i></div>
             </div>
-            
-            <div className="z-10 w-full max-w-[90%] md:max-w-md text-center flex flex-col items-center backdrop-blur-md bg-black/30 px-6 py-10 md:py-12 rounded-[2rem] md:rounded-[3rem] border border-white/20 shadow-[0_20px_50px_rgba(0,0,0,0.3)] mx-auto relative overflow-hidden">
-              <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-br from-white/10 to-transparent pointer-events-none"></div>
-              
-              <div className="relative w-28 h-28 md:w-36 md:h-36 mb-6 md:mb-8 mx-auto flex items-center justify-center">
-                <svg className="absolute inset-0 w-full h-full text-white/30 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+
+            <div className="z-10 w-full max-w-sm text-center flex flex-col items-center backdrop-blur-md bg-black/30 px-6 py-10 rounded-[2rem] border border-white/20 shadow-2xl">
+              <div className="relative w-28 h-28 mb-6 flex items-center justify-center">
+                <svg className="absolute inset-0 w-full h-full text-white/30 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
                   <path d="M21 12a9 9 0 1 1-6.219-8.56" />
                 </svg>
-                <div className="absolute w-[75%] h-[75%] border-[3px] md:border-4 border-dashed border-yellow-400/60 rounded-full animate-[spin_4s_linear_infinite_reverse]"></div>
-                <div className={`absolute text-4xl md:text-5xl font-black z-10 drop-shadow-[0_4px_4px_rgba(0,0,0,0.5)] ${countdown <= 5 ? 'text-red-400 animate-ping' : 'text-yellow-400 animate-pulse'}`}>
+                <div className="absolute w-[75%] h-[75%] border-[3px] border-dashed border-amber-300/70 rounded-full animate-[spin_4s_linear_infinite_reverse]"></div>
+                <div className={`text-4xl font-black ${countdown <= 5 ? 'text-rose-300 animate-ping' : 'text-amber-300'}`}>
                   {countdown}
                 </div>
               </div>
-              
-              <h2 className="text-2xl md:text-3xl font-black mb-4 md:mb-5 text-white drop-shadow-md">Meluncur...</h2>
-              <div className="bg-white/20 px-5 md:px-6 py-3 rounded-xl border border-white/30 w-full">
-                 <p className="font-bold text-sm md:text-base text-white drop-shadow-sm truncate">{loadingText}</p>
+              <h2 className="text-2xl font-black mb-3">Meracik Soal...</h2>
+              <div className="bg-white/15 px-4 py-2.5 rounded-xl border border-white/20 w-full">
+                <p className="font-bold text-xs md:text-sm truncate">{loadingText}</p>
               </div>
             </div>
           </div>
         );
       }
 
+      // ==========================================
+      // 3. HALAMAN BERMAIN KUIS
+      // ==========================================
       if (gameState === 'playing' && currentQ) {
         return (
-          <div className={`min-h-screen p-3 md:p-6 lg:p-8 pt-10 pb-10 flex flex-col items-center transition-colors duration-500 ${isDark ? 'bg-slate-900' : 'bg-slate-50'}`}>
-            
-            <div className="w-full max-w-4xl lg:max-w-5xl flex justify-end mb-4">
-              <HeaderControls />
-            </div>
+          <div className={`min-h-screen ${bgMain} px-3 pt-4 pb-28 md:p-6 transition-colors duration-300`}>
+            <TopBar/>
 
-            <div className="w-full max-w-4xl lg:max-w-5xl flex justify-between items-center mb-4 md:mb-6 gap-2 md:gap-4">
-              <div className={`flex items-center gap-1 md:gap-2 px-3 md:px-4 py-1.5 md:py-2 rounded-lg md:rounded-xl border shadow-sm ${isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-white border-gray-100 text-gray-700'}`}>
-                <i className="fas fa-trophy text-lg md:text-xl text-yellow-500"></i>
-                <span className="font-black text-lg md:text-xl">{score}</span>
-              </div>
-              <div className="flex-1 h-3 md:h-4 bg-gray-200 rounded-full overflow-hidden relative">
-                <div className="h-full bg-green-500 transition-all duration-500" style={{ width: `${((currentQuestionIndex + 1) / questions.length) * 100}%` }} />
-              </div>
-              <div className={`px-3 md:px-4 py-1.5 md:py-2 rounded-lg md:rounded-xl font-black border text-sm md:text-base ${isDark ? 'bg-indigo-900 text-indigo-200 border-indigo-700' : 'bg-indigo-100 text-indigo-700 border-indigo-200'}`}>
-                {currentQuestionIndex + 1}/{questions.length}
-              </div>
-            </div>
-
-            {showVoiceFeature && (
-                <div className={`w-full max-w-4xl lg:max-w-5xl flex flex-col sm:flex-row items-center justify-between gap-3 p-3 md:p-4 mb-6 rounded-2xl border-2 shadow-sm transition-colors ${isDark ? 'bg-slate-800/80 border-slate-700' : 'bg-white/80 border-gray-200 backdrop-blur-sm'}`}>
-                   <div className="flex items-center gap-2 w-full sm:w-auto">
-                     <span className={`text-xs md:text-sm font-bold opacity-70 ${textMain} flex items-center`}><i className="fas fa-robot mr-1"></i> Suara:</span>
-                     
-                     <select 
-                       value={config.voice} 
-                       onChange={(e) => setConfig({...config, voice: e.target.value})} 
-                       disabled={isSpeaking}
-                       className={`flex-1 sm:w-auto p-2 rounded-xl font-bold text-xs md:text-sm outline-none border-2 cursor-pointer shadow-inner ${inputBg}`}
-                     >
-                       {voices.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
-                     </select>
-                   </div>
-
-                   {isSpeaking ? (
-                     <button onClick={stopSpeaking} className="w-full sm:w-auto flex items-center justify-center gap-2 bg-red-500 text-white px-5 py-2.5 rounded-xl font-bold border-2 border-red-600 shadow-[0_4px_0_0_rgba(220,38,38,1)] active:translate-y-[4px] active:shadow-none hover:bg-red-400 transition-all text-sm md:text-base animate-pulse">
-                       <i className="fas fa-square"></i> Berhenti
-                     </button>
-                   ) : (
-                     <button onClick={handlePlayQuestionAudio} disabled={isTtsLoading && config.voice !== 'local'} className={`w-full sm:w-auto flex items-center justify-center gap-2 bg-sky-400 text-white px-6 py-2.5 rounded-xl font-black border-2 border-sky-500 shadow-[0_4px_0_0_rgba(2,132,199,1)] active:translate-y-[4px] active:shadow-none hover:bg-sky-300 transition-all text-sm md:text-base ${(isTtsLoading && config.voice !== 'local') ? 'opacity-50 cursor-not-allowed' : 'animate-bounce'}`}>
-                       {(isTtsLoading && config.voice !== 'local') ? <i className="fas fa-spinner fa-spin"></i> : <i className="fas fa-volume-up"></i>} 
-                       {(isTtsLoading && config.voice !== 'local') ? "Menyiapkan Suara..." : "Bacakan Soal"}
-                     </button>
-                   )}
+            <div className="w-full max-w-4xl mx-auto">
+              {/* STATUS BAR: SKOR, PROGRESS, & TOMBOL PETA SOAL */}
+              <div className="flex items-center gap-2.5 mb-4">
+                <div className={`flex items-center gap-1.5 px-3 py-2 rounded-2xl border shadow-sm ${cardBg}`}>
+                  <i className="fas fa-trophy text-amber-500"></i>
+                  <span className={`font-black text-base ${textMain}`}>{score}</span>
                 </div>
-            )}
 
-            <div className={`w-full max-w-4xl lg:max-w-5xl rounded-[1.5rem] md:rounded-[2rem] p-5 md:p-8 lg:p-10 shadow-lg border-2 mb-6 md:mb-8 relative transition-colors ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-gray-100'}`}>
-              <div className="flex gap-2 mb-4 md:mb-6 flex-wrap">
-                <span className={`px-2 md:px-3 py-1 font-bold rounded-md md:rounded-lg border text-[10px] md:text-xs ${levelColors[currentQ.level] || (isDark ? 'bg-gray-700' : 'bg-gray-100')}`}>{String(currentQ.level)}</span>
-                <span className={`px-2 md:px-3 py-1 font-bold rounded-md md:rounded-lg border text-[10px] md:text-xs ${isDark ? 'bg-indigo-900 text-indigo-200' : 'bg-indigo-100 text-indigo-700'}`}>📚 {String(config.subject.split(' (')[0])}</span>
+                <div className={`flex-1 h-3 rounded-full overflow-hidden ${isDark ? 'bg-slate-800' : 'bg-slate-200'}`}>
+                  <div
+                    className="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 transition-all duration-500"
+                    style={{ width: `${(answeredCount / questions.length) * 100}%` }}
+                  />
+                </div>
+
+                <button
+                  onClick={() => setIsMapOpen(true)}
+                  className={`px-3.5 py-2 rounded-2xl font-extrabold text-xs md:text-sm border shadow-sm flex items-center gap-1.5 active:scale-95 transition-all ${isDark ? 'bg-indigo-900/60 border-indigo-700 text-indigo-200' : 'bg-indigo-50 border-indigo-200 text-indigo-700'}`}
+                >
+                  <i className="fas fa-th-large"></i>
+                  <span>{currentQuestionIndex + 1}/{questions.length}</span>
+                </button>
               </div>
 
-              <h2 className={`text-xl md:text-2xl lg:text-3xl font-black mb-6 md:mb-8 leading-relaxed md:leading-snug ${textMain}`}>{formatText(currentQ.question)}</h2>
+              {/* BAR SUARA (MUNCUL DI SEMUA KELAS JIKA voiceEnabled = TRUE) */}
+              {config.voiceEnabled && (
+                <div className={`flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 p-3 mb-4 rounded-2xl border shadow-sm ${cardBg}`}>
+                  <div className="flex items-center gap-2 flex-1">
+                    <span className={`text-xs font-bold shrink-0 ${textSub}`}><i className="fas fa-microphone-alt text-sky-500 mr-1"></i>Suara:</span>
+                    <select
+                      value={config.voice}
+                      onChange={e => setConfig({ ...config, voice: e.target.value })}
+                      disabled={isSpeaking}
+                      className={`flex-1 p-2 rounded-xl font-bold text-xs outline-none border ${inputBg}`}
+                    >
+                      {VOICES.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
+                    </select>
+                  </div>
 
-              {/* FITUR PETUNJUK / KISI-KISI */}
-              {!isAnswered && currentQ.hint && (
-                <div className="flex flex-col items-center mb-8">
-                  <button 
-                    onClick={() => {
-                        const nextState = !showHint;
-                        setShowHint(nextState);
-                        if (nextState && showVoiceFeature) {
-                            handlePlayHintAudio(currentQ.hint);
-                        } else if (!nextState) {
-                            stopSpeaking(); 
-                        }
-                    }}
-                    disabled={isHintAudioLoading}
-                    className={`px-5 py-2.5 rounded-full font-bold text-sm flex items-center gap-2 transition-all shadow-sm active:scale-95 ${showHint ? (isDark ? 'bg-amber-900/50 text-amber-400 border border-amber-700' : 'bg-amber-100 text-amber-700 border border-amber-300') : (isDark ? 'bg-slate-700 text-slate-300 border border-slate-600 hover:bg-slate-600' : 'bg-slate-100 text-slate-600 border border-slate-300 hover:bg-slate-200')}`}
-                  >
-                    {isHintAudioLoading ? (
-                        <i className="fas fa-circle-notch fa-spin text-amber-500"></i>
-                    ) : (
-                        <i className="fas fa-lightbulb text-amber-500"></i>
-                    )}
-                    {showHint ? "Tutup Petunjuk" : "Butuh Petunjuk?"}
-                  </button>
-                  {showHint && (
-                    <div className={`mt-4 p-5 rounded-2xl text-sm font-medium w-full md:w-3/4 text-center border-2 animate-fade-in ${isDark ? 'bg-amber-900/20 border-amber-700/50 text-amber-200' : 'bg-amber-50 border-amber-200 text-amber-800'}`}>
-                      {formatText(currentQ.hint)}
-                    </div>
+                  {isSpeaking ? (
+                    <button
+                      onClick={stopSpeaking}
+                      className="flex items-center justify-center gap-2 bg-rose-500 text-white px-5 py-2.5 rounded-xl font-extrabold text-xs md:text-sm shadow-sm active:scale-95 animate-pulse"
+                    >
+                      <i className="fas fa-stop-circle"></i> Berhenti
+                    </button>
+                  ) : (
+                    <button
+                      onClick={handlePlayQuestionAudio}
+                      disabled={isTtsLoading && config.voice !== 'local'}
+                      className={`flex items-center justify-center gap-2 bg-sky-500 hover:bg-sky-400 text-white px-5 py-2.5 rounded-xl font-extrabold text-xs md:text-sm shadow-sm active:scale-95 transition-all ${(isTtsLoading && config.voice !== 'local') ? 'opacity-60' : ''}`}
+                    >
+                      {(isTtsLoading && config.voice !== 'local') ? <i className="fas fa-spinner fa-spin"></i> : <i className="fas fa-volume-up"></i>}
+                      <span>{(isTtsLoading && config.voice !== 'local') ? "Memuat Suara..." : "Bacakan Soal"}</span>
+                    </button>
                   )}
                 </div>
               )}
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4 lg:gap-5">
-                {currentQ.options.map((opt, idx) => {
-                  let btnClass = isDark ? "bg-slate-700 border-slate-600 text-slate-300" : "bg-white border-gray-200 text-gray-700";
-                  if (isAnswered) {
-                    if (idx === currentQ.correctAnswerIndex) btnClass = "bg-green-500 border-green-600 text-white ring-2 ring-green-300 scale-[1.01] z-10 shadow-md";
-                    else if (idx === selectedOption) btnClass = "bg-red-500 border-red-600 text-white opacity-90 scale-[0.98]";
-                    else btnClass = "opacity-40 pointer-events-none";
-                  }
-                  return (
-                    <button key={idx} disabled={isAnswered} onClick={() => handleOptionClick(idx)} className={`w-full text-left p-3 md:p-4 rounded-xl border-2 font-bold text-sm md:text-base lg:text-lg transition-all flex items-center justify-between shadow-[0_3px_0_0_rgba(0,0,0,0.1)] ${isAnswered ? '' : 'hover:bg-indigo-50 hover:border-indigo-300 active:translate-y-[2px] active:shadow-none'} ${btnClass}`}>
-                      <span className="flex items-center gap-3 md:gap-4">
-                        <span className={`w-7 h-7 md:w-8 md:h-8 flex items-center justify-center rounded-lg text-xs md:text-sm font-black shrink-0 ${isAnswered && idx === currentQ.correctAnswerIndex ? 'bg-white text-green-600' : 'bg-black/10'}`}>{['A','B','C','D'][idx]}</span>
-                        <span>{formatText(cleanOptionText(opt))}</span>
-                      </span>
+              {/* KARTU SOAL UTAMA */}
+              <div className={`${cardBg} border rounded-3xl p-5 md:p-8 shadow-md mb-4`}>
+                {/* Badge Meta Soal */}
+                <div className="flex flex-wrap items-center gap-1.5 mb-4">
+                  <span className={`px-2.5 py-1 font-extrabold rounded-lg border text-[11px] ${levelColors[currentQ.level] || subCardBg}`}>
+                    {currentQ.level}
+                  </span>
+                  <span className={`px-2.5 py-1 font-bold rounded-lg border text-[11px] ${isDark ? 'bg-indigo-900/40 border-indigo-700/50 text-indigo-300' : 'bg-indigo-50 border-indigo-200 text-indigo-700'}`}>
+                    {activeSubjectObj.icon} {config.subject}
+                  </span>
+                  {currentQ.topic && (
+                    <span className={`px-2.5 py-1 font-bold rounded-lg border text-[11px] ${isDark ? 'bg-slate-800 border-slate-700 text-slate-300' : 'bg-slate-100 border-slate-200 text-slate-600'}`}>
+                      # {currentQ.topic}
+                    </span>
+                  )}
+                </div>
+
+                {/* Pertanyaan */}
+                <h2 className={`text-lg md:text-2xl font-extrabold mb-6 leading-relaxed ${textMain}`}>
+                  {formatText(currentQ.question)}
+                </h2>
+
+                {/* Tombol Petunjuk (Hint) */}
+                {!isAnswered && currentQ.hint && (
+                  <div className="mb-6">
+                    <button
+                      onClick={() => {
+                        const nextState = !showHint;
+                        setShowHint(nextState);
+                        if (nextState && config.voiceEnabled) handlePlayHintAudio(currentQ.hint);
+                        else if (!nextState) stopSpeaking();
+                      }}
+                      disabled={isHintAudioLoading}
+                      className={`px-4 py-2 rounded-full font-bold text-xs flex items-center gap-2 border transition-all active:scale-95 ${
+                        showHint
+                          ? (isDark ? 'bg-amber-900/40 text-amber-300 border-amber-700' : 'bg-amber-100 text-amber-800 border-amber-300')
+                          : (isDark ? 'bg-slate-800 text-slate-300 border-slate-700' : 'bg-slate-100 text-slate-600 border-slate-200')
+                      }`}
+                    >
+                      <i className={`fas ${isHintAudioLoading ? 'fa-spinner fa-spin' : 'fa-lightbulb'} text-amber-500`}></i>
+                      <span>{showHint ? "Tutup Petunjuk" : "Butuh Petunjuk?"}</span>
                     </button>
-                  );
-                })}
-              </div>
 
-              {/* Feedback & Explanation & Chat AI */}
-              {isAnswered && (
-                <div className={`mt-5 md:mt-6 p-4 md:p-5 rounded-xl md:rounded-2xl border-2 animate-fade-in-up relative ${isCorrectAnswer ? (isDark ? 'bg-green-900/30 border-green-700' : 'bg-green-50 border-green-200') : (isDark ? 'bg-orange-900/30 border-orange-700' : 'bg-orange-50 border-orange-200')}`}>
-                  <div className="flex flex-col md:flex-row gap-3 md:gap-4 pr-2">
-                    <div className="flex items-start gap-3">
-                      {isCorrectAnswer ? <i className="fas fa-smile text-green-500 shrink-0 animate-bounce text-3xl md:text-4xl mt-1"></i> : <i className="fas fa-lightbulb text-orange-500 shrink-0 text-3xl md:text-4xl mt-1"></i>}
-                      <div>
-                        <h3 className={`font-black text-lg md:text-xl mb-1 ${isCorrectAnswer ? 'text-green-500' : 'text-orange-500'}`}>{String(feedbackMessage)}</h3>
-                        <p className={`font-medium text-xs md:text-sm ${textSub}`}>{formatText(currentQ.explanation)}</p>
+                    {showHint && (
+                      <div className={`mt-3 p-3.5 rounded-2xl text-xs md:text-sm font-medium border animate-fade-in ${isDark ? 'bg-amber-900/20 border-amber-700/50 text-amber-200' : 'bg-amber-50 border-amber-200 text-amber-900'}`}>
+                        💡 {formatText(currentQ.hint)}
                       </div>
-                    </div>
-
-                    {/* Tombol Tanya Guru AI */}
-                    {!isCorrectAnswer && (
-                       <button onClick={() => setIsChatOpen(true)} className={`mt-3 md:mt-0 md:ml-auto shrink-0 flex items-center justify-center gap-2 bg-gradient-to-r from-purple-500 to-indigo-500 text-white px-4 py-2 rounded-xl font-bold shadow-md hover:scale-105 transition-transform text-xs md:text-sm`}>
-                         <i className="fas fa-magic"></i> Tanya Guru AI ✨
-                       </button>
                     )}
                   </div>
+                )}
+
+                {/* Pilihan Jawaban */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {currentQ.options.map((opt, idx) => {
+                    let btnStyle = isDark
+                      ? "bg-slate-800/80 border-slate-700 text-slate-200 hover:border-indigo-500"
+                      : "bg-white border-slate-200 text-slate-700 hover:border-indigo-400 hover:bg-indigo-50/40";
+
+                    if (isAnswered) {
+                      if (idx === currentQ.correctAnswerIndex) {
+                        btnStyle = "bg-emerald-500 border-emerald-600 text-white shadow-md shadow-emerald-500/20";
+                      } else if (idx === selectedOption) {
+                        btnStyle = "bg-rose-500 border-rose-600 text-white";
+                      } else {
+                        btnStyle = isDark ? "bg-slate-800/40 border-slate-800 text-slate-500 opacity-50" : "bg-slate-50 border-slate-200 text-slate-400 opacity-50";
+                      }
+                    }
+
+                    return (
+                      <button
+                        key={idx}
+                        disabled={isAnswered}
+                        onClick={() => handleOptionClick(idx)}
+                        className={`w-full text-left p-3.5 md:p-4 rounded-2xl border-2 font-bold text-sm md:text-base transition-all flex items-center gap-3 active:scale-[0.98] ${btnStyle}`}
+                      >
+                        <span className={`w-8 h-8 rounded-xl flex items-center justify-center text-xs font-black shrink-0 ${
+                          isAnswered && idx === currentQ.correctAnswerIndex
+                            ? 'bg-white text-emerald-600'
+                            : isAnswered && idx === selectedOption
+                            ? 'bg-white text-rose-600'
+                            : (isDark ? 'bg-slate-700 text-slate-300' : 'bg-slate-100 text-slate-600')
+                        }`}>
+                          {['A', 'B', 'C', 'D'][idx]}
+                        </span>
+                        <span className="flex-1 leading-snug">{formatText(cleanOptionText(opt))}</span>
+                        {isAnswered && idx === currentQ.correctAnswerIndex && <i className="fas fa-check-circle text-lg"></i>}
+                        {isAnswered && idx === selectedOption && idx !== currentQ.correctAnswerIndex && <i className="fas fa-times-circle text-lg"></i>}
+                      </button>
+                    );
+                  })}
                 </div>
-              )}
-            </div>
 
-            {/* NAVIGASI KEMBALI DAN LANJUT */}
-            <div className="w-full max-w-4xl lg:max-w-5xl flex justify-between pb-10 gap-4">
-              <button 
-                onClick={handlePrevQuestion} 
-                disabled={currentQuestionIndex === 0} 
-                className={`bg-slate-500 text-white font-black text-sm md:text-lg px-6 md:px-8 py-3 md:py-4 rounded-xl md:rounded-2xl transition-all flex items-center justify-center gap-2 flex-1 md:flex-none ${currentQuestionIndex === 0 ? 'opacity-40 cursor-not-allowed border-b-4 border-slate-600' : 'hover:bg-slate-400 active:translate-y-[4px] border-b-4 border-slate-700 active:border-b-0'}`}
-              >
-                <i className="fas fa-arrow-left md:mr-2"></i> <span className="hidden md:inline">Kembali</span>
-              </button>
-
-              {isAnswered && (
-                <button onClick={handleNextQuestion} className="bg-indigo-600 text-white font-black text-sm md:text-lg px-8 py-3 md:py-4 rounded-xl md:rounded-2xl transition-all flex items-center justify-center gap-2 flex-[2] md:flex-none animate-bounce border-b-4 border-indigo-800 active:border-b-0 active:translate-y-[4px]">
-                  Lanjut <i className="fas fa-arrow-right ml-2"></i>
-                </button>
-              )}
-            </div>
-            
-            {/* Modal Chat "Tanya Guru AI" */}
-            {isChatOpen && (
-              <div className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4">
-                <div className={`chat-modal-enter w-full sm:max-w-md md:max-w-lg lg:max-w-xl h-[85vh] sm:h-[80vh] flex flex-col rounded-t-[2rem] sm:rounded-[2rem] shadow-2xl border-t-4 sm:border-4 ${isDark ? 'bg-slate-800 border-indigo-500' : 'bg-white border-indigo-400'}`}>
-                  
-                  <div className={`p-4 flex items-center justify-between border-b ${isDark ? 'border-slate-700 bg-slate-800/90 rounded-t-[2rem]' : 'border-gray-100 bg-white/90 rounded-t-[2rem]'}`}>
-                     <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-400 to-purple-500 flex items-center justify-center text-white shadow-inner">
-                           <i className="fas fa-robot text-xl"></i>
+                {/* Pembahasan & Tanya Guru AI */}
+                {isAnswered && (
+                  <div className={`mt-5 p-4 rounded-2xl border-2 animate-fade-in ${
+                    isCorrectAnswer
+                      ? (isDark ? 'bg-emerald-900/25 border-emerald-700/60' : 'bg-emerald-50 border-emerald-200')
+                      : (isDark ? 'bg-orange-900/25 border-orange-700/60' : 'bg-orange-50 border-orange-200')
+                  }`}>
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="flex items-start gap-3">
+                        <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-lg ${isCorrectAnswer ? 'bg-emerald-500 text-white' : 'bg-orange-500 text-white'}`}>
+                          <i className={`fas ${isCorrectAnswer ? 'fa-star' : 'fa-lightbulb'}`}></i>
                         </div>
                         <div>
-                           <h3 className={`font-black text-base md:text-lg leading-tight ${isDark ? 'text-white' : 'text-gray-800'}`}>Guru AI ✨</h3>
-                           <p className={`text-[10px] md:text-xs font-medium ${isDark ? 'text-indigo-300' : 'text-indigo-500'}`}>Siap membantu menjelaskannya padamu!</p>
+                          <h3 className={`font-black text-base mb-0.5 ${isCorrectAnswer ? 'text-emerald-600 dark:text-emerald-400' : 'text-orange-600 dark:text-orange-400'}`}>
+                            {feedbackMessage}
+                          </h3>
+                          <p className={`text-xs md:text-sm leading-relaxed ${textMain}`}>{formatText(currentQ.explanation)}</p>
                         </div>
-                     </div>
-                     <button onClick={() => setIsChatOpen(false)} className={`w-8 h-8 flex items-center justify-center rounded-full hover:bg-black/10 transition-colors ${isDark ? 'text-gray-300' : 'text-gray-500'}`}>
-                        <i className="fas fa-times text-lg"></i>
-                     </button>
+                      </div>
+
+                      <button
+                        onClick={() => openChatForQuestion(currentQ)}
+                        className="shrink-0 flex items-center justify-center gap-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white px-4 py-2.5 rounded-xl font-bold text-xs shadow-md active:scale-95 transition-all"
+                      >
+                        <i className="fas fa-robot"></i>
+                        <span>Tanya Guru AI ✨</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* BAR NAVIGASI BAWAH (STICKY DI HP) */}
+            <div className={`fixed bottom-0 left-0 right-0 z-30 p-3 backdrop-blur-xl border-t ${isDark ? 'bg-slate-950/90 border-slate-800' : 'bg-white/90 border-slate-200'}`}>
+              <div className="max-w-4xl mx-auto flex items-center gap-2.5">
+                <button
+                  onClick={handlePrevQuestion}
+                  disabled={currentQuestionIndex === 0}
+                  className={`px-4 py-3 rounded-xl font-extrabold text-sm flex items-center justify-center gap-1.5 border transition-all ${
+                    currentQuestionIndex === 0
+                      ? 'opacity-40 cursor-not-allowed'
+                      : 'active:scale-95'
+                  } ${isDark ? 'bg-slate-800 border-slate-700 text-slate-200' : 'bg-slate-100 border-slate-200 text-slate-700'}`}
+                >
+                  <i className="fas fa-arrow-left"></i>
+                  <span className="hidden sm:inline">Sebelumnya</span>
+                </button>
+
+                <button
+                  onClick={() => setIsMapOpen(true)}
+                  className={`px-4 py-3 rounded-xl font-extrabold text-xs border flex items-center justify-center gap-1.5 ${isDark ? 'bg-slate-800 border-slate-700 text-slate-300' : 'bg-white border-slate-200 text-slate-700'}`}
+                >
+                  <i className="fas fa-map"></i>
+                  <span>Peta ({answeredCount}/{questions.length})</span>
+                </button>
+
+                <button
+                  onClick={handleNextQuestion}
+                  className={`flex-1 py-3 px-5 rounded-xl font-black text-sm flex items-center justify-center gap-2 text-white shadow-md active:scale-95 transition-all ${
+                    currentQuestionIndex === questions.length - 1
+                      ? 'bg-gradient-to-r from-emerald-500 to-teal-600'
+                      : isAnswered
+                      ? 'bg-indigo-600 hover:bg-indigo-500'
+                      : 'bg-slate-500 hover:bg-slate-600'
+                  }`}
+                >
+                  <span>
+                    {currentQuestionIndex === questions.length - 1
+                      ? 'Selesai & Lihat Nilai'
+                      : isAnswered ? 'Soal Berikutnya' : 'Lewati'}
+                  </span>
+                  <i className={`fas ${currentQuestionIndex === questions.length - 1 ? 'fa-flag-checkered' : 'fa-arrow-right'}`}></i>
+                </button>
+              </div>
+            </div>
+
+            {/* MODAL PETA SOAL (BOTTOM SHEET DI HP) */}
+            {isMapOpen && (
+              <div className="fixed inset-0 z-[150] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm sm:p-4" onClick={() => setIsMapOpen(false)}>
+                <div
+                  className={`modal-slide-up w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 border shadow-2xl ${cardBg}`}
+                  onClick={e => e.stopPropagation()}
+                >
+                  <div className="flex items-center justify-between mb-4">
+                    <div>
+                      <h3 className={`font-black text-base ${textMain}`}>🗺️ Peta Eksplorasi Soal</h3>
+                      <p className={`text-xs ${textSub}`}>Ketuk nomor untuk langsung melompat ke soal</p>
+                    </div>
+                    <button onClick={() => setIsMapOpen(false)} className={`w-8 h-8 rounded-full flex items-center justify-center ${subCardBg} ${textMain}`}>
+                      <i className="fas fa-times"></i>
+                    </button>
                   </div>
 
-                  <div className={`flex-1 overflow-y-auto p-4 space-y-4 ${isDark ? 'bg-slate-800' : 'bg-slate-50'}`}>
-                     <div className="flex items-end gap-2">
-                        <div className="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center shrink-0">
-                           <i className="fas fa-robot text-indigo-500 text-sm"></i>
-                        </div>
-                        <div className={`px-4 py-3 rounded-2xl rounded-bl-none max-w-[85%] text-sm shadow-sm ${isDark ? 'bg-slate-700 text-slate-200' : 'bg-white text-gray-700 border border-gray-100'}`}>
-                           Halo! Jangan sedih kalau jawabannya belum tepat. Kamu mau tanya apa tentang soal ini? Kakak siap bantu jelaskan! 😊
-                        </div>
-                     </div>
+                  <div className="grid grid-cols-5 gap-2 max-h-64 overflow-y-auto mb-4">
+                    {questions.map((q, idx) => {
+                      const ans = answers[idx];
+                      const isCurr = idx === currentQuestionIndex;
+                      let boxClass = isDark ? 'bg-slate-800 border-slate-700 text-slate-300' : 'bg-slate-100 border-slate-200 text-slate-600';
+                      if (ans !== undefined) {
+                        boxClass = ans === q.correctAnswerIndex
+                          ? 'bg-emerald-500 border-emerald-600 text-white'
+                          : 'bg-rose-500 border-rose-600 text-white';
+                      }
+                      if (isCurr) boxClass += ' ring-2 ring-indigo-500 ring-offset-2 dark:ring-offset-slate-900';
 
-                     {chatMessages.map((msg, idx) => (
-                        <div key={idx} className={`flex items-end gap-2 ${msg.role === 'user' ? 'justify-end' : ''}`}>
-                           {msg.role === 'model' && (
-                             <div className="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center shrink-0">
-                                <i className="fas fa-robot text-indigo-500 text-sm"></i>
-                             </div>
-                           )}
-                           <div className={`px-4 py-3 rounded-2xl max-w-[85%] text-sm shadow-sm ${
-                             msg.role === 'user' 
-                               ? 'bg-indigo-500 text-white rounded-br-none' 
-                               : isDark ? 'bg-slate-700 text-slate-200 rounded-bl-none' : 'bg-white text-gray-700 border border-gray-100 rounded-bl-none'
-                           }`}>
-                              {formatText(msg.text)}
-                           </div>
-                        </div>
-                     ))}
-                     
-                     {isChatLoading && (
-                        <div className="flex items-end gap-2">
-                           <div className="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center shrink-0">
-                              <i className="fas fa-robot text-indigo-500 text-sm"></i>
-                           </div>
-                           <div className={`px-4 py-3 rounded-2xl rounded-bl-none max-w-[85%] text-sm shadow-sm flex gap-1 items-center ${isDark ? 'bg-slate-700' : 'bg-white border border-gray-100'}`}>
-                              <i className="fas fa-circle-notch fa-spin text-indigo-500 text-xs mr-2"></i> Mengetik...
-                           </div>
-                        </div>
-                     )}
-                     <div ref={chatEndRef} />
-                  </div>
-
-                  <div className={`p-3 sm:p-4 border-t ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-gray-100'}`}>
-                     <div className="flex gap-2">
-                        <input 
-                          type="text" 
-                          value={chatInput}
-                          onChange={(e) => setChatInput(e.target.value)}
-                          onKeyDown={(e) => e.key === 'Enter' && handleAskAI()}
-                          placeholder="Ketik pertanyaanmu di sini..."
-                          disabled={isChatLoading}
-                          className={`flex-1 px-4 py-3 rounded-xl outline-none border transition-colors text-sm ${isDark ? 'bg-slate-700 border-slate-600 text-white focus:border-indigo-500' : 'bg-slate-50 border-gray-200 text-gray-800 focus:border-indigo-400 focus:bg-white'}`}
-                        />
-                        <button 
-                          onClick={handleAskAI}
-                          disabled={isChatLoading || !chatInput.trim()}
-                          className={`px-4 py-3 flex items-center justify-center rounded-xl font-bold shadow-md transition-all ${!chatInput.trim() || isChatLoading ? 'bg-gray-300 text-gray-500 cursor-not-allowed' : 'bg-indigo-500 text-white hover:bg-indigo-600 hover:scale-105 active:scale-95'}`}
+                      return (
+                        <button
+                          key={idx}
+                          onClick={() => goToQuestion(idx)}
+                          className={`h-11 rounded-xl border font-black text-sm flex items-center justify-center transition-all active:scale-95 ${boxClass}`}
                         >
-                          Kirim
+                          {idx + 1}
                         </button>
-                     </div>
+                      );
+                    })}
                   </div>
 
+                  <div className="flex items-center justify-between text-[11px] font-bold mb-4 px-1">
+                    <span className="flex items-center gap-1.5 text-emerald-500"><span className="w-3 h-3 rounded bg-emerald-500"></span> Benar</span>
+                    <span className="flex items-center gap-1.5 text-rose-500"><span className="w-3 h-3 rounded bg-rose-500"></span> Salah</span>
+                    <span className={`flex items-center gap-1.5 ${textSub}`}><span className={`w-3 h-3 rounded ${isDark ? 'bg-slate-700' : 'bg-slate-200'}`}></span> Belum</span>
+                  </div>
+
+                  <button
+                    onClick={() => { setIsMapOpen(false); stopSpeaking(); setGameState('result'); }}
+                    className="w-full py-3 rounded-xl bg-indigo-600 text-white font-extrabold text-sm shadow-md"
+                  >
+                    Akhiri & Lihat Hasil ({answeredCount}/{questions.length} Dijawab)
+                  </button>
                 </div>
               </div>
             )}
 
+            {/* MODAL CHAT GURU AI */}
+            {isChatOpen && renderChatModal()}
           </div>
         );
       }
 
-      if (gameState === 'result') {
+      // --- FUNGSI RENDER MODAL CHAT (DIPAKAI DI HALAMAN BERMAIN & HASIL) ---
+      function renderChatModal() {
         return (
-          <div className={`min-h-screen flex flex-col items-center justify-center p-4 pt-20 ${isDark ? 'bg-slate-900' : 'bg-gradient-to-br from-indigo-500 to-purple-600'}`}>
-            <div className="w-full max-w-md md:max-w-2xl lg:max-w-5xl flex justify-end mb-4">
-              <HeaderControls />
-            </div>
-            <div className={`max-w-md w-full rounded-[2rem] md:rounded-[2.5rem] p-6 md:p-8 text-center relative shadow-2xl ${isDark ? 'bg-slate-800 border-slate-600' : 'bg-white'}`}>
-              <i className="fas fa-trophy text-6xl md:text-7xl block mx-auto text-yellow-400 mb-4 animate-bounce"></i>
-              <h2 className={`text-2xl md:text-3xl font-black mb-2 ${isDark ? 'text-white' : 'text-gray-800'}`}>Misi Selesai!</h2>
-              <div className={`text-5xl md:text-6xl lg:text-7xl font-black mb-4 ${isDark ? 'text-green-400' : 'text-indigo-600'}`}>
-                {score}<span className="text-xl md:text-2xl text-gray-400">/{questions.length}</span>
+          <div className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm sm:p-4">
+            <div className={`modal-slide-up w-full sm:max-w-lg h-[85vh] sm:h-[80vh] flex flex-col rounded-t-3xl sm:rounded-3xl shadow-2xl border overflow-hidden ${cardBg}`}>
+              <div className={`p-4 flex items-center justify-between border-b ${isDark ? 'border-slate-800' : 'border-slate-100'}`}>
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white">
+                    <i className="fas fa-robot text-lg"></i>
+                  </div>
+                  <div>
+                    <h3 className={`font-black text-base leading-tight ${textMain}`}>Guru AI ✨</h3>
+                    <p className={`text-[11px] font-semibold ${textSub}`}>Tanya apa saja tentang soal ini</p>
+                  </div>
+                </div>
+                <button onClick={() => setIsChatOpen(false)} className={`w-8 h-8 rounded-full flex items-center justify-center ${subCardBg} ${textMain}`}>
+                  <i className="fas fa-times"></i>
+                </button>
               </div>
-              <button onClick={backToHome} className="w-full font-bold py-3 md:py-4 rounded-xl md:rounded-2xl border-b-4 flex items-center justify-center gap-2 transition-all text-sm md:text-base bg-indigo-500 hover:bg-indigo-400 border-indigo-700 active:border-b-0 active:translate-y-[4px] text-white">
-                <i className="fas fa-sync-alt text-lg md:text-xl"></i> Main Dari Awal
-              </button>
+
+              <div className={`flex-1 overflow-y-auto p-4 space-y-3 ${isDark ? 'bg-slate-950/60' : 'bg-slate-50'}`}>
+                <div className="flex items-end gap-2">
+                  <div className="w-7 h-7 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0 text-xs">
+                    <i className="fas fa-robot"></i>
+                  </div>
+                  <div className={`px-4 py-3 rounded-2xl rounded-bl-none max-w-[85%] text-xs md:text-sm shadow-sm ${isDark ? 'bg-slate-800 text-slate-200' : 'bg-white text-slate-700 border border-slate-100'}`}>
+                    Halo! Mau tanya bagian mana yang masih bingung dari soal ini? Kamu juga bisa ketuk tombol cepat di bawah ya 😊
+                  </div>
+                </div>
+
+                {/* Tombol Pertanyaan Cepat agar tidak perlu banyak mengetik di HP */}
+                {chatMessages.length === 0 && (
+                  <div className="flex flex-wrap gap-1.5 pl-9">
+                    {[
+                      "Jelaskan lebih sederhana dong!",
+                      "Kasih contoh lain yang mirip",
+                      "Kenapa jawabannya itu?"
+                    ].map(quickQ => (
+                      <button
+                        key={quickQ}
+                        onClick={() => handleAskAI(quickQ)}
+                        className={`px-3 py-1.5 rounded-full text-xs font-bold border active:scale-95 transition-all ${isDark ? 'bg-indigo-900/40 border-indigo-700 text-indigo-300' : 'bg-indigo-50 border-indigo-200 text-indigo-700'}`}
+                      >
+                        {quickQ}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {chatMessages.map((msg, idx) => (
+                  <div key={idx} className={`flex items-end gap-2 ${msg.role === 'user' ? 'justify-end' : ''}`}>
+                    {msg.role === 'model' && (
+                      <div className="w-7 h-7 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0 text-xs">
+                        <i className="fas fa-robot"></i>
+                      </div>
+                    )}
+                    <div className={`px-4 py-3 rounded-2xl max-w-[85%] text-xs md:text-sm shadow-sm leading-relaxed ${
+                      msg.role === 'user'
+                        ? 'bg-indigo-600 text-white rounded-br-none'
+                        : (isDark ? 'bg-slate-800 text-slate-200 rounded-bl-none' : 'bg-white text-slate-700 border border-slate-100 rounded-bl-none')
+                    }`}>
+                      {formatText(msg.text)}
+                    </div>
+                  </div>
+                ))}
+
+                {isChatLoading && (
+                  <div className="flex items-end gap-2">
+                    <div className="w-7 h-7 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0 text-xs">
+                      <i className="fas fa-robot"></i>
+                    </div>
+                    <div className={`px-4 py-3 rounded-2xl rounded-bl-none text-xs font-semibold ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-white border border-slate-100 text-slate-600'}`}>
+                      <i className="fas fa-spinner fa-spin mr-2 text-indigo-500"></i> Guru AI sedang mengetik...
+                    </div>
+                  </div>
+                )}
+                <div ref={chatEndRef} />
+              </div>
+
+              <div className={`p-3 border-t ${isDark ? 'border-slate-800' : 'border-slate-100'}`}>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={chatInput}
+                    onChange={e => setChatInput(e.target.value)}
+                    onKeyDown={e => e.key === 'Enter' && handleAskAI()}
+                    placeholder="Ketik pertanyaanmu..."
+                    disabled={isChatLoading}
+                    className={`flex-1 px-4 py-2.5 rounded-xl border text-sm outline-none focus:ring-2 focus:ring-indigo-400 ${inputBg}`}
+                  />
+                  <button
+                    onClick={() => handleAskAI()}
+                    disabled={isChatLoading || !chatInput.trim()}
+                    className={`px-4 py-2.5 rounded-xl font-extrabold text-sm transition-all ${!chatInput.trim() || isChatLoading ? 'bg-slate-300 text-slate-500' : 'bg-indigo-600 text-white active:scale-95'}`}
+                  >
+                    <i className="fas fa-paper-plane"></i>
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         );
       }
 
+      // ==========================================
+      // 4. HALAMAN HASIL & REVIEW PEMBAHASAN
+      // ==========================================
+      if (gameState === 'result') {
+        const percentage = questions.length > 0 ? Math.round((score / questions.length) * 100) : 0;
+        const filteredReview = questions
+          .map((q, idx) => ({ ...q, originalIndex: idx, userAns: answers[idx] }))
+          .filter(item => {
+            if (resultFilter === 'correct') return item.userAns === item.correctAnswerIndex;
+            if (resultFilter === 'wrong') return item.userAns !== item.correctAnswerIndex;
+            return true;
+          });
+
+        return (
+          <div className={`min-h-screen ${bgMain} px-3 pt-4 pb-12 md:p-6 transition-colors duration-300`}>
+            <TopBar/>
+
+            <div className="w-full max-w-4xl mx-auto space-y-5">
+              {/* Kartu Skor Utama */}
+              <div className={`${cardBg} border rounded-3xl p-6 md:p-8 text-center shadow-lg`}>
+                <div className="w-20 h-20 mx-auto mb-3 rounded-3xl bg-gradient-to-br from-amber-300 to-orange-500 flex items-center justify-center text-white shadow-lg">
+                  <i className="fas fa-trophy text-4xl"></i>
+                </div>
+                <h2 className={`text-2xl md:text-3xl font-black mb-1 ${textMain}`}>
+                  {percentage >= 80 ? "Luar Biasa Hebat! 🌟" : percentage >= 60 ? "Bagus Sekali! 👏" : "Tetap Semangat Belajar! 💪"}
+                </h2>
+                <p className={`text-xs md:text-sm font-semibold mb-4 ${textSub}`}>
+                  {config.grade === 'TK / PAUD' ? 'TK / PAUD' : `Kelas ${config.grade}`} • {config.subject}
+                </p>
+
+                <div className="inline-flex items-baseline gap-2 px-6 py-3 rounded-2xl bg-indigo-50 dark:bg-indigo-900/30 mb-6">
+                  <span className="text-5xl font-black text-indigo-600 dark:text-indigo-400">{percentage}</span>
+                  <span className={`text-sm font-bold ${textSub}`}>({score}/{questions.length} Benar)</span>
+                </div>
+
+                {/* Tombol Aksi Cepat */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  {wrongCount > 0 && (
+                    <button
+                      onClick={handleRetryWrong}
+                      className="py-3 px-4 rounded-xl bg-orange-500 hover:bg-orange-400 text-white font-extrabold text-xs md:text-sm shadow-md active:scale-95 transition-all flex items-center justify-center gap-2"
+                    >
+                      <i className="fas fa-redo"></i>
+                      <span>Ulangi yang Salah ({wrongCount})</span>
+                    </button>
+                  )}
+                  <button
+                    onClick={fetchQuestions}
+                    className={`py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white font-extrabold text-xs md:text-sm shadow-md active:scale-95 transition-all flex items-center justify-center gap-2 ${wrongCount === 0 ? 'sm:col-span-2' : ''}`}
+                  >
+                    <i className="fas fa-magic"></i>
+                    <span>Buat Soal Baru (Materi Sama)</span>
+                  </button>
+                  <button
+                    onClick={backToHome}
+                    className={`py-3 px-4 rounded-xl font-extrabold text-xs md:text-sm border active:scale-95 transition-all flex items-center justify-center gap-2 ${isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-100 border-slate-200 text-slate-700'}`}
+                  >
+                    <i className="fas fa-sliders-h"></i>
+                    <span>Ganti Materi</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Eksplorasi Pembahasan */}
+              <div className={`${cardBg} border rounded-3xl p-4 md:p-6 shadow-sm`}>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                  <h3 className={`font-black text-base md:text-lg ${textMain}`}>📚 Review & Pembahasan</h3>
+                  <div className="flex gap-1.5">
+                    {[
+                      { id: 'all', label: `Semua (${questions.length})` },
+                      { id: 'wrong', label: `Salah/Kosong (${questions.length - score})` },
+                      { id: 'correct', label: `Benar (${score})` }
+                    ].map(tab => (
+                      <button
+                        key={tab.id}
+                        onClick={() => setResultFilter(tab.id)}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                          resultFilter === tab.id
+                            ? 'bg-indigo-600 text-white'
+                            : (isDark ? 'bg-slate-800 text-slate-400' : 'bg-slate-100 text-slate-600')
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-3">
+                  {filteredReview.map(item => {
+                    const isRight = item.userAns === item.correctAnswerIndex;
+                    return (
+                      <div key={item.originalIndex} className={`p-4 rounded-2xl border ${subCardBg}`}>
+                        <div className="flex items-start justify-between gap-2 mb-2">
+                          <span className={`text-xs font-extrabold px-2.5 py-0.5 rounded-lg ${isRight ? 'bg-emerald-500 text-white' : 'bg-rose-500 text-white'}`}>
+                            Soal #{item.originalIndex + 1} • {isRight ? 'Benar' : item.userAns === undefined ? 'Belum Dijawab' : 'Kurang Tepat'}
+                          </span>
+                          <button
+                            onClick={() => openChatForQuestion(item)}
+                            className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1"
+                          >
+                            <i className="fas fa-robot"></i> Tanya AI
+                          </button>
+                        </div>
+
+                        <p className={`font-bold text-sm mb-2.5 ${textMain}`}>{formatText(item.question)}</p>
+
+                        <div className="text-xs space-y-1 mb-2.5">
+                          {item.userAns !== undefined && !isRight && (
+                            <p className="text-rose-500 font-bold">
+                              ✗ Jawabanmu: {cleanOptionText(item.options[item.userAns])}
+                            </p>
+                          )}
+                          <p className="text-emerald-600 dark:text-emerald-400 font-bold">
+                            ✓ Jawaban Benar: {cleanOptionText(item.options[item.correctAnswerIndex])}
+                          </p>
+                        </div>
+
+                        <p className={`text-xs p-2.5 rounded-xl leading-relaxed ${isDark ? 'bg-slate-900/70 text-slate-300' : 'bg-white text-slate-600 border border-slate-100'}`}>
+                          💡 {formatText(item.explanation)}
+                        </p>
+                      </div>
+                    );
+                  })}
+                  {filteredReview.length === 0 && (
+                    <p className={`text-center py-6 text-sm font-bold ${textSub}`}>Tidak ada soal di kategori ini 🎉</p>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {isChatOpen && renderChatModal()}
+          </div>
+        );
+      }
+
+      // ==========================================
+      // 5. HALAMAN ERROR
+      // ==========================================
       if (gameState === 'error') {
         return (
-          <div className={`min-h-screen flex flex-col items-center justify-center p-4 pt-20 ${isDark ? 'bg-slate-900 text-white' : 'bg-rose-50'}`}>
-            <div className="w-full max-w-md md:max-w-2xl lg:max-w-5xl flex justify-end mb-4">
-              <HeaderControls />
-            </div>
-            <div className={`p-8 md:p-10 rounded-[2rem] shadow-2xl max-w-md w-full text-center border-2 ${isDark ? 'bg-slate-800 border-slate-600' : 'bg-white border-rose-100'}`}>
-              <div className="bg-rose-100 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4"><i className="fas fa-frown text-4xl text-rose-500"></i></div>
-              <h2 className="text-xl font-black mb-2">Ups, Ada yang salah!</h2>
-              <div className="p-4 rounded-xl text-left border bg-rose-50 border-rose-200 mb-6"><p className="font-mono text-xs text-rose-600">{String(errorMessage)}</p></div>
-              <button onClick={backToHome} className="w-full font-bold py-3 md:py-4 rounded-xl md:rounded-2xl border-b-4 flex items-center justify-center gap-2 transition-all text-sm md:text-base bg-indigo-500 hover:bg-indigo-400 border-indigo-700 active:border-b-0 active:translate-y-[4px] text-white">Kembali ke Markas</button>
+          <div className={`min-h-screen ${bgMain} px-4 pt-6 flex flex-col items-center`}>
+            <TopBar/>
+            <div className={`${cardBg} p-7 rounded-3xl shadow-xl max-w-md w-full text-center border mt-10`}>
+              <div className="bg-rose-100 dark:bg-rose-900/40 w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                <i className="fas fa-exclamation-triangle text-3xl text-rose-500"></i>
+              </div>
+              <h2 className={`text-xl font-black mb-2 ${textMain}`}>Ups, Ada Kendala!</h2>
+              <div className={`p-3.5 rounded-xl text-left border mb-5 ${isDark ? 'bg-rose-950/40 border-rose-800 text-rose-300' : 'bg-rose-50 border-rose-200 text-rose-700'}`}>
+                <p className="font-mono text-xs break-words">{String(errorMessage)}</p>
+              </div>
+              <div className="flex gap-2">
+                <button onClick={backToHome} className={`flex-1 font-bold py-3 rounded-xl text-sm ${isDark ? 'bg-slate-800 text-white' : 'bg-slate-100 text-slate-700'}`}>
+                  Beranda
+                </button>
+                <button onClick={fetchQuestions} className="flex-1 font-extrabold py-3 rounded-xl text-sm bg-indigo-600 text-white shadow-md">
+                  Coba Lagi
+                </button>
+              </div>
             </div>
           </div>
         );
       }
-      
+
       return null;
     }
 
     const root = ReactDOM.createRoot(document.getElementById('root'));
-    root.render(<App />);
+    root.render(<App/>);
   </script>
 
-  <!-- SCRIPT UNTUK MENGAKTIFKAN SERVICE WORKER PWA -->
+  <!-- SERVICE WORKER PWA -->
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js').then(registration => {
-          console.log('ServiceWorker PWA berhasil didaftarkan!', registration.scope);
+          console.log('ServiceWorker PWA aktif!', registration.scope);
         }).catch(err => {
-          console.log('ServiceWorker PWA gagal didaftarkan: ', err);
+          console.log('ServiceWorker PWA gagal: ', err);
         });
       });
     }
