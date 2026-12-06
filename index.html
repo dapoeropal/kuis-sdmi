@@ -10,7 +10,7 @@
 
   <title>Kuis Cerdas Anak TK & SD - Kurikulum Merdeka</title>
 
-  <!-- Font Figtree agar tampilan modern & nyaman dibaca di HP -->
+  <!-- Font Figtree -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -41,34 +41,197 @@
 
   <style>
     * { -webkit-tap-highlight-color: transparent; }
-    body { font-family: 'Figtree', sans-serif; }
+    body { font-family: 'Figtree', sans-serif; overflow-x: hidden; }
 
-    /* Sembunyikan scrollbar di chip horizontal agar rapi di HP */
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-    @keyframes flyStraightUp {
-      0% { transform: translateY(110vh); opacity: 1; }
-      100% { transform: translateY(-30vh); opacity: 1; }
+    /* === ANIMASI LOADING LUAR ANGKASA === */
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.25; transform: scale(0.8); }
+      50% { opacity: 1; transform: scale(1.25); }
     }
-    .rocket-wrapper {
-      position: fixed; top: 0; left: 0; right: 0; bottom: 0;
-      pointer-events: none; overflow: hidden; z-index: 0;
+    .star-twinkle {
+      animation: twinkle var(--dur, 2.5s) ease-in-out infinite;
+      animation-delay: var(--delay, 0s);
     }
-    .rocket-up-1 {
-      position: absolute; left: 50%; margin-left: -40px;
-      animation: flyStraightUp 2.5s cubic-bezier(0.6, -0.28, 0.735, 0.045) infinite;
+
+    @keyframes shootingStar {
+      0% { transform: translate(0, 0) rotate(-35deg) scaleX(0.2); opacity: 0; }
+      10% { opacity: 1; transform: translate(-40px, 30px) rotate(-35deg) scaleX(1); }
+      35% { opacity: 0; transform: translate(-260px, 195px) rotate(-35deg) scaleX(1.3); }
+      100% { opacity: 0; transform: translate(-260px, 195px) rotate(-35deg); }
     }
-    .rocket-up-2 {
-      position: absolute; left: 15%; margin-left: -30px;
-      animation: flyStraightUp 3s cubic-bezier(0.6, -0.28, 0.735, 0.045) infinite;
-      animation-delay: 0.8s; opacity: 0.7;
+    .shooting-star {
+      position: absolute;
+      width: 90px;
+      height: 2.5px;
+      background: linear-gradient(90deg, rgba(255,255,255,1), rgba(255,255,255,0));
+      border-radius: 999px;
+      animation: shootingStar var(--dur, 4s) ease-out infinite;
+      animation-delay: var(--delay, 0s);
+      opacity: 0;
     }
-    .rocket-up-3 {
-      position: absolute; left: 85%; margin-left: -30px;
-      animation: flyStraightUp 2.8s cubic-bezier(0.6, -0.28, 0.735, 0.045) infinite;
-      animation-delay: 1.5s; opacity: 0.8;
+
+    @keyframes rocketHover {
+      0%, 100% { transform: translateY(0px) rotate(-45deg); }
+      25% { transform: translateY(-10px) rotate(-42deg); }
+      50% { transform: translateY(-4px) rotate(-48deg); }
+      75% { transform: translateY(-12px) rotate(-44deg); }
     }
+    .rocket-hero {
+      animation: rocketHover 1.8s ease-in-out infinite;
+    }
+
+    @keyframes flameFlicker {
+      0%, 100% { transform: scaleY(1) scaleX(1); opacity: 0.95; }
+      50% { transform: scaleY(1.35) scaleX(0.85); opacity: 1; }
+    }
+    .rocket-flame {
+      transform-origin: top center;
+      animation: flameFlicker 0.16s ease-in-out infinite;
+    }
+
+    @keyframes orbitRotate {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .orbit-ring {
+      animation: orbitRotate var(--dur, 8s) linear infinite;
+    }
+    .orbit-ring-rev {
+      animation: orbitRotate var(--dur, 12s) linear infinite reverse;
+    }
+
+    @keyframes shimmerBar {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    .loading-shimmer {
+      background: linear-gradient(90deg, #38bdf8, #818cf8, #f472b6, #fbbf24, #38bdf8);
+      background-size: 200% 100%;
+      animation: shimmerBar 2s linear infinite;
+    }
+
+    /* === ANIMASI JAWABAN BENAR & SALAH === */
+    @keyframes popCorrect {
+      0% { transform: scale(1); }
+      30% { transform: scale(1.07); }
+      55% { transform: scale(0.97); }
+      80% { transform: scale(1.03); }
+      100% { transform: scale(1); }
+    }
+    .animate-pop-correct {
+      animation: popCorrect 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    @keyframes glowSuccess {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+      70% { box-shadow: 0 0 0 16px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+    .animate-glow-success {
+      animation: glowSuccess 0.9s ease-out 2;
+    }
+
+    @keyframes shakeWrong {
+      0%, 100% { transform: translateX(0); }
+      15% { transform: translateX(-9px) rotate(-1deg); }
+      30% { transform: translateX(8px) rotate(1deg); }
+      45% { transform: translateX(-6px) rotate(-0.6deg); }
+      60% { transform: translateX(6px) rotate(0.6deg); }
+      75% { transform: translateX(-3px); }
+      90% { transform: translateX(2px); }
+    }
+    .animate-shake-wrong {
+      animation: shakeWrong 0.5s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+
+    @keyframes confettiExplode {
+      0% {
+        transform: translate(0, 0) scale(0.3) rotate(0deg);
+        opacity: 1;
+      }
+      20% {
+        opacity: 1;
+        transform: translate(calc(var(--tx) * 0.45), calc(var(--ty) * 0.45)) scale(1.15) rotate(calc(var(--rot) * 0.4));
+      }
+      100% {
+        transform: translate(var(--tx), calc(var(--ty) + 120px)) scale(0.7) rotate(var(--rot));
+        opacity: 0;
+      }
+    }
+    .confetti-particle {
+      position: fixed;
+      left: 50%;
+      top: 45%;
+      pointer-events: none;
+      z-index: 300;
+      animation: confettiExplode var(--dur, 1.15s) cubic-bezier(0.15, 0.85, 0.35, 1) forwards;
+    }
+
+    @keyframes confettiRain {
+      0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
+      85% { opacity: 1; }
+      100% { transform: translateY(110vh) rotate(540deg); opacity: 0; }
+    }
+    .confetti-rain-piece {
+      position: fixed;
+      top: -20px;
+      pointer-events: none;
+      z-index: 250;
+      animation: confettiRain var(--dur, 3.2s) linear infinite;
+      animation-delay: var(--delay, 0s);
+    }
+
+    @keyframes bannerPop {
+      0% { opacity: 0; transform: translate(-50%, 24px) scale(0.5); }
+      20% { opacity: 1; transform: translate(-50%, -6px) scale(1.1); }
+      32% { opacity: 1; transform: translate(-50%, 0px) scale(1); }
+      80% { opacity: 1; transform: translate(-50%, -14px) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -44px) scale(0.85); }
+    }
+    .animate-banner-pop {
+      animation: bannerPop 1.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes screenFlashGreen {
+      0% { opacity: 0; }
+      20% { opacity: 0.35; }
+      100% { opacity: 0; }
+    }
+    .flash-correct {
+      background: radial-gradient(circle, rgba(16,185,129,0.45) 0%, rgba(16,185,129,0) 72%);
+      animation: screenFlashGreen 0.7s ease-out forwards;
+    }
+
+    @keyframes screenFlashWarm {
+      0% { opacity: 0; }
+      20% { opacity: 0.32; }
+      100% { opacity: 0; }
+    }
+    .flash-wrong {
+      background: radial-gradient(circle, rgba(244,63,94,0.35) 0%, rgba(251,146,60,0) 72%);
+      animation: screenFlashWarm 0.65s ease-out forwards;
+    }
+
+    @keyframes scoreJump {
+      0%, 100% { transform: scale(1); }
+      40% { transform: scale(1.32) rotate(-6deg); }
+      70% { transform: scale(0.95) rotate(3deg); }
+    }
+    .animate-score-jump {
+      animation: scoreJump 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes cardEnter {
+      from { opacity: 0; transform: translateY(14px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-card-enter {
+      animation: cardEnter 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
     @keyframes slideUp {
       from { transform: translateY(100%); opacity: 0; }
       to { transform: translateY(0); opacity: 1; }
@@ -76,12 +239,21 @@
     .modal-slide-up {
       animation: slideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
+
     @keyframes fadeIn {
       from { opacity: 0; transform: translateY(-8px); }
       to { opacity: 1; transform: translateY(0); }
     }
     .animate-fade-in {
       animation: fadeIn 0.25s ease-out forwards;
+    }
+
+    @keyframes trophyFloat {
+      0%, 100% { transform: translateY(0) rotate(-3deg); }
+      50% { transform: translateY(-8px) rotate(3deg); }
+    }
+    .animate-trophy-float {
+      animation: trophyFloat 2.4s ease-in-out infinite;
     }
   </style>
 </head>
@@ -157,7 +329,7 @@
       { name: 'PJOK', category: 'SD Umum', icon: '⚽', topics: ['Gerak Lokomotor', 'Permainan Bola Besar', 'Kebugaran Jasmani', 'Pola Hidup Sehat', 'Senam Lantai'] },
 
       { name: "Al Qur'an", category: 'Agama / PAI', icon: '🕌', topics: ['Surat-Surat Pendek (Juz 30)', 'Hukum Tajwid Dasar', 'Asbabun Nuzul', 'Kandungan Ayat Pilihan', 'Adab Membaca Al-Quran'] },
-      { name: "Baca Tulis Al-Qur'an (BTA)", category: 'Agama / PAI', icon: '✍️', topics: ['Huruf Hijaiyah', 'Harakat & Tanwin', 'Menyambung Huruf Hijaiyah', 'Mad Thabi\'i', 'Qalqalah & Gunnah'] },
+      { name: "Baca Tulis Al-Qur'an (BTA)", category: 'Agama / PAI', icon: '✍️', topics: ['Huruf Hijaiyah', 'Harakat & Tanwin', 'Menyambung Huruf Hijaiyah', "Mad Thabi'i", 'Qalqalah & Gunnah'] },
       { name: 'Aqidah', category: 'Agama / PAI', icon: '✨', topics: ['Rukun Iman', 'Asmaul Husna', 'Sifat Wajib Allah', 'Nama & Tugas Malaikat', 'Kitab-Kitab Allah', 'Akhlak Terpuji'] },
       { name: 'Fiqih', category: 'Agama / PAI', icon: '🤲', topics: ['Tata Cara Wudhu & Tayamum', 'Rukun & Syarat Shalat', 'Puasa Ramadhan', 'Zakat & Sedekah', 'Thaharah & Najis'] },
       { name: 'Sejarah Kebudayaan Islam (SKI)', category: 'Agama / PAI', icon: '📜', topics: ['Kisah Nabi Muhammad SAW', 'Kisah 25 Nabi & Rasul', 'Khulafaur Rasyidin', 'Hijrah ke Madinah', 'Wali Songo'] },
@@ -189,10 +361,42 @@
     const PRAISE_WORDS = ["Hebat Banget! 🌟", "Kamu Jenius! 🧠", "Luar Biasa! 🎉", "Tepat Sekali! 🏆", "Wah, Keren! ✨", "Pintar Sekali! 🏅"];
     const ENCOURAGE_WORDS = ["Hampir Benar! 😅", "Jangan Menyerah! 💪", "Tetap Semangat! ❤️", "Belajar Lagi Yuk! 💡", "Sedikit Lagi Tepat! 🎯"];
 
+    const LOADING_FUN_FACTS = [
+      "💡 Tips: Baca soal pelan-pelan biar makin teliti ya!",
+      "🌟 Tahukah kamu? Otak makin kuat setiap kali kita mencoba soal baru!",
+      "🚀 Kalau bingung, jangan ragu tekan tombol 'Butuh Petunjuk?' ya!",
+      "🤖 Setelah menjawab, kamu bisa ngobrol sama Guru AI untuk minta penjelasan!",
+      "🎯 Salah itu biasa, yang penting belajar dari pembahasannya!"
+    ];
+
+    const CONFETTI_COLORS = ['#fbbf24', '#34d399', '#38bdf8', '#f472b6', '#a78bfa', '#fb7185', '#facc15'];
+    const CONFETTI_SHAPES = ['⭐', '✨', '🎉', '●', '■', '▲'];
+
+    // Data bintang statis untuk layar loading
+    const STAR_FIELD = Array.from({ length: 34 }, (_, i) => ({
+      id: i,
+      left: `${(i * 29 + 7) % 96}%`,
+      top: `${(i * 19 + 5) % 94}%`,
+      size: i % 3 === 0 ? 4 : i % 2 === 0 ? 3 : 2,
+      dur: `${1.8 + (i % 5) * 0.5}s`,
+      delay: `${(i % 7) * 0.3}s`
+    }));
+
+    // Data konfeti hujan untuk layar hasil
+    const RESULT_RAIN = Array.from({ length: 28 }, (_, i) => ({
+      id: i,
+      left: `${(i * 3.7) % 100}%`,
+      color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+      size: 7 + (i % 6),
+      dur: `${2.6 + (i % 5) * 0.45}s`,
+      delay: `${(i % 8) * 0.35}s`,
+      isCircle: i % 3 === 0
+    }));
+
     function App() {
       // --- STATE UTAMA ---
       const [theme, setTheme] = useState(() => localStorage.getItem('kuis_theme') || 'light');
-      const [gameState, setGameState] = useState('config'); // config | loading | playing | result | error
+      const [gameState, setGameState] = useState('config');
 
       const [manualKey, setManualKey] = useState(() => localStorage.getItem('gemini_api_key') || "");
 
@@ -203,13 +407,12 @@
         selectedTopics: [],
         level: 'Campuran',
         questionCount: 10,
-        voiceEnabled: true, // BISA DIATUR UNTUK SEMUA KELAS
+        voiceEnabled: true,
         voice: 'Kore',
         visualMode: true,
         specialNote: ""
       });
 
-      // State Filter Eksplorasi Materi
       const [subjectCategory, setSubjectCategory] = useState('TK / PAUD');
       const [subjectSearch, setSubjectSearch] = useState('');
       const [showAdvancedUpload, setShowAdvancedUpload] = useState(false);
@@ -221,8 +424,17 @@
       const [answers, setAnswers] = useState({});
       const [feedbackMessages, setFeedbackMessages] = useState({});
 
+      // State Animasi Interaktif
+      const [streak, setStreak] = useState(0);
+      const [fxOverlay, setFxOverlay] = useState(null); // { id, type: 'correct'|'wrong', label, subLabel, particles }
+      const [scoreBump, setScoreBump] = useState(false);
+      const [lastAnimatedIdx, setLastAnimatedIdx] = useState(null);
+
+      // State Loading
       const [loadingText, setLoadingText] = useState("Menyiapkan misi belajarmu...");
+      const [funFactIdx, setFunFactIdx] = useState(0);
       const [countdown, setCountdown] = useState(25);
+      const [loadingProgress, setLoadingProgress] = useState(8);
       const [errorMessage, setErrorMessage] = useState("");
 
       // Audio & Hint
@@ -233,7 +445,7 @@
       const [hintAudioCache, setHintAudioCache] = useState({});
       const [showHint, setShowHint] = useState(false);
 
-      // Modal Peta Soal, Chat AI, API Key
+      // Modal
       const [isMapOpen, setIsMapOpen] = useState(false);
       const [isChatOpen, setIsChatOpen] = useState(false);
       const [chatTargetQuestion, setChatTargetQuestion] = useState(null);
@@ -243,14 +455,13 @@
 
       const [isKeyModalOpen, setIsKeyModalOpen] = useState(false);
       const [tempKeyInput, setTempKeyInput] = useState("");
-
-      // Filter Review Hasil
-      const [resultFilter, setResultFilter] = useState('all'); // all | wrong | correct
+      const [resultFilter, setResultFilter] = useState('all');
 
       const audioRef = useRef(new Audio());
       const abortControllerRef = useRef(null);
       const fileInputRef = useRef(null);
       const chatEndRef = useRef(null);
+      const fxTimerRef = useRef(null);
 
       // --- VARIABEL DERIVAT ---
       const isDark = theme === 'dark';
@@ -307,23 +518,38 @@
       useEffect(() => {
         if (gameState === 'loading') {
           setCountdown(25);
+          setLoadingProgress(10);
+          setFunFactIdx(Math.floor(Math.random() * LOADING_FUN_FACTS.length));
+
           const timerInterval = setInterval(() => {
             setCountdown(prev => (prev <= 1 ? 1 : prev - 1));
+            setLoadingProgress(prev => (prev >= 93 ? 93 : prev + 3.5));
           }, 1000);
+
           const texts = [
-            "Memanggil roket pintar...",
-            uploadedFiles.length > 0 ? "Membaca file & foto materimu..." : `Menyiapkan materi ${config.subject}...`,
-            config.selectedTopics.length > 0 ? `Fokus topik: ${config.selectedTopics[0]}...` : "Meracik soal-soal seru...",
+            "Menyalakan mesin roket AI...",
+            uploadedFiles.length > 0 ? "Memindai foto & PDF materimu..." : `Mengambil materi ${config.subject}...`,
+            config.selectedTopics.length > 0 ? `Fokus topik: ${config.selectedTopics[0]}...` : "Meracik soal seru & menantang...",
             "Mengacak posisi pilihan jawaban...",
-            config.voiceEnabled ? "Menyiapkan asisten suara AI..." : "Menyusun lembar kuis...",
-            "Hampir siap, meluncur! 🚀"
+            config.voiceEnabled ? "Menyiapkan studio suara AI..." : "Memeriksa kunci jawaban...",
+            "Sedikit lagi meluncur! 🚀"
           ];
           let i = 0;
+          setLoadingText(texts[0]);
           const textInterval = setInterval(() => {
             i = (i + 1) % texts.length;
             setLoadingText(texts[i]);
-          }, 2800);
-          return () => { clearInterval(timerInterval); clearInterval(textInterval); };
+          }, 2600);
+
+          const factInterval = setInterval(() => {
+            setFunFactIdx(prev => (prev + 1) % LOADING_FUN_FACTS.length);
+          }, 4200);
+
+          return () => {
+            clearInterval(timerInterval);
+            clearInterval(textInterval);
+            clearInterval(factInterval);
+          };
         }
       }, [gameState, uploadedFiles.length, config.subject, config.selectedTopics, config.voiceEnabled]);
 
@@ -343,6 +569,58 @@
         audioEl.addEventListener('ended', handleEnded);
         return () => audioEl.removeEventListener('ended', handleEnded);
       }, []);
+
+      // --- TRIGGER EFEK ANIMASI JAWABAN ---
+      const triggerAnswerFx = (isCorrect, nextStreak) => {
+        if (fxTimerRef.current) clearTimeout(fxTimerRef.current);
+
+        const particles = isCorrect
+          ? Array.from({ length: 34 }, (_, i) => {
+              const angle = (Math.PI * 2 * i) / 34 + (Math.random() * 0.25 - 0.125);
+              const dist = 90 + Math.random() * 145;
+              return {
+                id: i,
+                tx: `${Math.round(Math.cos(angle) * dist)}px`,
+                ty: `${Math.round(Math.sin(angle) * dist - 50)}px`,
+                rot: `${Math.round((Math.random() - 0.5) * 720)}deg`,
+                color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+                shape: CONFETTI_SHAPES[i % CONFETTI_SHAPES.length],
+                size: 12 + Math.round(Math.random() * 12),
+                dur: `${0.9 + Math.random() * 0.55}s`
+              };
+            })
+          : Array.from({ length: 10 }, (_, i) => {
+              const angle = -Math.PI + (Math.PI * (i + 0.5)) / 10;
+              const dist = 65 + Math.random() * 55;
+              return {
+                id: i,
+                tx: `${Math.round(Math.cos(angle) * dist)}px`,
+                ty: `${Math.round(Math.sin(angle) * dist - 20)}px`,
+                rot: `${Math.round((Math.random() - 0.5) * 180)}deg`,
+                color: '#fb923c',
+                shape: i % 2 === 0 ? '💡' : '💪',
+                size: 16 + Math.round(Math.random() * 6),
+                dur: `${0.85 + Math.random() * 0.3}s`
+              };
+            });
+
+        setFxOverlay({
+          id: Date.now(),
+          type: isCorrect ? 'correct' : 'wrong',
+          label: isCorrect ? '+1 ⭐ BENAR!' : 'Ups, Hampir! 💪',
+          subLabel: isCorrect && nextStreak >= 2 ? `🔥 ${nextStreak}x Beruntun!` : (isCorrect ? 'Mantap Sekali!' : 'Yuk cek pembahasannya!'),
+          particles
+        });
+
+        if (isCorrect) {
+          setScoreBump(true);
+          setTimeout(() => setScoreBump(false), 600);
+        }
+
+        fxTimerRef.current = setTimeout(() => {
+          setFxOverlay(null);
+        }, 1550);
+      };
 
       // --- HANDLERS ---
       const toggleTheme = () => setTheme(prev => prev === 'light' ? 'dark' : 'light');
@@ -365,19 +643,13 @@
       };
 
       const handleSelectSubject = (subjName) => {
-        setConfig(prev => ({
-          ...prev,
-          subject: subjName,
-          selectedTopics: []
-        }));
+        setConfig(prev => ({ ...prev, subject: subjName, selectedTopics: [] }));
       };
 
       const toggleTopic = (topic) => {
         setConfig(prev => {
           const exists = prev.selectedTopics.includes(topic);
-          const next = exists
-            ? prev.selectedTopics.filter(t => t !== topic)
-            : [...prev.selectedTopics, topic];
+          const next = exists ? prev.selectedTopics.filter(t => t !== topic) : [...prev.selectedTopics, topic];
           return { ...prev, selectedTopics: next };
         });
       };
@@ -396,6 +668,9 @@
         setCurrentQuestionIndex(0);
         setAnswers({});
         setFeedbackMessages({});
+        setStreak(0);
+        setFxOverlay(null);
+        setLastAnimatedIdx(null);
         setIsChatOpen(false);
         setIsMapOpen(false);
         setChatMessages([]);
@@ -592,38 +867,46 @@
         }
       };
 
-      const playSoundEffect = (isCorrect) => {
+      // --- EFEK SUARA INTERAKTIF (WEB AUDIO API) ---
+      const playSoundEffect = (isCorrect, nextStreak = 1) => {
         try {
           const AudioContext = window.AudioContext || window.webkitAudioContext;
           const ctx = new AudioContext();
           if (isCorrect) {
-            [523.25, 659.25, 783.99, 1046.50].forEach((freq, i) => {
+            const notes = nextStreak >= 3
+              ? [523.25, 659.25, 783.99, 1046.50, 1318.51]
+              : [523.25, 659.25, 783.99, 1046.50];
+            notes.forEach((freq, i) => {
+              const osc = ctx.createOscillator();
+              const gain = ctx.createGain();
+              osc.connect(gain);
+              gain.connect(ctx.destination);
+              osc.type = 'triangle';
+              osc.frequency.value = freq;
+              const startTime = ctx.currentTime + (i * 0.075);
+              gain.gain.setValueAtTime(0, startTime);
+              gain.gain.linearRampToValueAtTime(0.13, startTime + 0.02);
+              gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.22);
+              osc.start(startTime);
+              osc.stop(startTime + 0.22);
+            });
+          } else {
+            // Efek lembut "boing turun" yang ramah anak
+            [320, 230].forEach((freq, i) => {
               const osc = ctx.createOscillator();
               const gain = ctx.createGain();
               osc.connect(gain);
               gain.connect(ctx.destination);
               osc.type = 'sine';
-              osc.frequency.value = freq;
-              const startTime = ctx.currentTime + (i * 0.08);
+              const startTime = ctx.currentTime + (i * 0.13);
+              osc.frequency.setValueAtTime(freq, startTime);
+              osc.frequency.exponentialRampToValueAtTime(freq * 0.72, startTime + 0.18);
               gain.gain.setValueAtTime(0, startTime);
-              gain.gain.linearRampToValueAtTime(0.1, startTime + 0.02);
-              gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.14);
+              gain.gain.linearRampToValueAtTime(0.11, startTime + 0.02);
+              gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.2);
               osc.start(startTime);
-              osc.stop(startTime + 0.14);
+              osc.stop(startTime + 0.2);
             });
-          } else {
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            osc.connect(gain);
-            gain.connect(ctx.destination);
-            osc.type = 'triangle';
-            osc.frequency.setValueAtTime(280, ctx.currentTime);
-            osc.frequency.exponentialRampToValueAtTime(140, ctx.currentTime + 0.35);
-            gain.gain.setValueAtTime(0, ctx.currentTime);
-            gain.gain.linearRampToValueAtTime(0.1, ctx.currentTime + 0.04);
-            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
-            osc.start(ctx.currentTime);
-            osc.stop(ctx.currentTime + 0.35);
           }
         } catch (e) {}
       };
@@ -675,6 +958,9 @@
         setShowHint(false);
         setAnswers({});
         setFeedbackMessages({});
+        setStreak(0);
+        setFxOverlay(null);
+        setLastAnimatedIdx(null);
         setResultFilter('all');
         clearAudioCaches();
 
@@ -805,7 +1091,6 @@
             throw new Error("Daftar soal kosong.");
           }
 
-          // Acak posisi pilihan jawaban agar tidak monoton
           parsedData.questions.forEach(q => {
             if (q.options && q.options.length > 0 && typeof q.correctAnswerIndex === 'number') {
               const correctText = q.options[q.correctAnswerIndex];
@@ -817,6 +1102,7 @@
             }
           });
 
+          setLoadingProgress(100);
           setQuestions(parsedData.questions);
           setCurrentQuestionIndex(0);
           setGameState('playing');
@@ -831,7 +1117,12 @@
         if (isAnswered || !currentQ) return;
         stopSpeaking();
         const isCorrect = index === currentQ.correctAnswerIndex;
-        playSoundEffect(isCorrect);
+        const nextStreak = isCorrect ? streak + 1 : 0;
+
+        setStreak(nextStreak);
+        setLastAnimatedIdx(currentQuestionIndex);
+        playSoundEffect(isCorrect, nextStreak);
+        triggerAnswerFx(isCorrect, nextStreak);
 
         const feedbackWord = isCorrect
           ? PRAISE_WORDS[Math.floor(Math.random() * PRAISE_WORDS.length)]
@@ -853,6 +1144,7 @@
           goToQuestion(currentQuestionIndex + 1);
         } else {
           stopSpeaking();
+          setFxOverlay(null);
           setGameState('result');
         }
       };
@@ -871,6 +1163,9 @@
         setQuestions(wrongOnly);
         setAnswers({});
         setFeedbackMessages({});
+        setStreak(0);
+        setFxOverlay(null);
+        setLastAnimatedIdx(null);
         setCurrentQuestionIndex(0);
         setShowHint(false);
         setGameState('playing');
@@ -961,7 +1256,6 @@
           </div>
 
           <div className="flex items-center gap-2">
-            {/* Tombol Cepat Toggle Suara saat bermain */}
             {gameState === 'playing' && (
               <button
                 onClick={() => setConfig(prev => ({ ...prev, voiceEnabled: !prev.voiceEnabled }))}
@@ -977,7 +1271,6 @@
               </button>
             )}
 
-            {/* Tombol API Key */}
             {gameState === 'config' && (
               <button
                 onClick={() => { setTempKeyInput(manualKey); setIsKeyModalOpen(true); }}
@@ -992,7 +1285,6 @@
               </button>
             )}
 
-            {/* Tombol Tema */}
             <button
               onClick={toggleTheme}
               className={`w-10 h-10 flex items-center justify-center rounded-xl border shadow-sm active:scale-95 transition-all ${isDark ? 'bg-slate-800 border-slate-700 text-amber-400' : 'bg-white border-slate-200 text-amber-500'}`}
@@ -1052,7 +1344,6 @@
                     <span className="w-5 h-5 rounded-full bg-indigo-500 text-white flex items-center justify-center text-[10px]">2</span>
                     Eksplorasi Mata Pelajaran & Materi
                   </span>
-                  {/* Kotak Pencarian Cepat */}
                   <div className="relative w-full sm:w-56">
                     <i className="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400"></i>
                     <input
@@ -1073,7 +1364,6 @@
                   </div>
                 </div>
 
-                {/* Filter Tab Kategori */}
                 <div className="flex gap-1.5 overflow-x-auto no-scrollbar mb-3 pb-0.5">
                   {CATEGORIES.map(cat => (
                     <button
@@ -1090,7 +1380,6 @@
                   ))}
                 </div>
 
-                {/* Grid Mata Pelajaran */}
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 max-h-52 overflow-y-auto pr-1">
                   {filteredSubjects.map(subj => {
                     const active = config.subject === subj.name;
@@ -1114,7 +1403,6 @@
                   )}
                 </div>
 
-                {/* Chip Rekomendasi Bab / Topik Dinamis */}
                 <div className={`mt-4 p-3.5 rounded-2xl border ${subCardBg}`}>
                   <div className="flex items-center justify-between mb-2">
                     <span className={`text-xs font-extrabold flex items-center gap-1.5 ${textMain}`}>
@@ -1131,7 +1419,7 @@
                     )}
                   </div>
                   <p className={`text-[11px] mb-2.5 ${textSub}`}>
-                    Ketuk topik di bawah jika ingin fokus ke materi tertentu (boleh pilih lebih dari satu, atau kosongkan untuk materi umum):
+                    Ketuk topik di bawah jika ingin fokus ke materi tertentu (boleh pilih lebih dari satu):
                   </p>
                   <div className="flex flex-wrap gap-1.5">
                     {activeSubjectObj.topics.map(topic => {
@@ -1155,7 +1443,7 @@
                 </div>
               </div>
 
-              {/* STEP 3: PENGATURAN KUIS & FITUR SUARA (SEMUA KELAS) */}
+              {/* STEP 3: PENGATURAN KUIS & FITUR SUARA */}
               <div className={`${cardBg} border rounded-3xl p-4 md:p-5 shadow-sm space-y-4`}>
                 <span className={`text-xs font-extrabold uppercase tracking-wider flex items-center gap-2 ${isDark ? 'text-indigo-400' : 'text-indigo-600'}`}>
                   <span className="w-5 h-5 rounded-full bg-indigo-500 text-white flex items-center justify-center text-[10px]">3</span>
@@ -1197,9 +1485,7 @@
                   </div>
                 </div>
 
-                {/* SAKELAR SUARA (TERBUKA UNTUK SEMUA KELAS) & MODE VISUAL */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  {/* Toggle Fitur Bacakan Soal */}
                   <div className={`p-3.5 rounded-2xl border-2 transition-all ${config.voiceEnabled ? (isDark ? 'bg-sky-900/25 border-sky-500/70' : 'bg-sky-50/80 border-sky-300') : subCardBg}`}>
                     <div
                       onClick={() => setConfig({ ...config, voiceEnabled: !config.voiceEnabled })}
@@ -1214,7 +1500,6 @@
                           <p className={`text-[11px] ${textSub}`}>Tersedia untuk semua kelas (TK - 6)</p>
                         </div>
                       </div>
-                      {/* Switch UI */}
                       <div className={`w-12 h-6 rounded-full p-0.5 transition-colors shrink-0 ${config.voiceEnabled ? 'bg-sky-500' : (isDark ? 'bg-slate-600' : 'bg-slate-300')}`}>
                         <div className={`w-5 h-5 rounded-full bg-white shadow-sm transform transition-transform ${config.voiceEnabled ? 'translate-x-6' : 'translate-x-0'}`}></div>
                       </div>
@@ -1234,7 +1519,6 @@
                     )}
                   </div>
 
-                  {/* Toggle Mode Visual Emoji */}
                   <div
                     onClick={() => setConfig({ ...config, visualMode: !config.visualMode })}
                     className={`p-3.5 rounded-2xl border-2 cursor-pointer transition-all flex items-center justify-between self-start ${config.visualMode ? (isDark ? 'bg-emerald-900/25 border-emerald-500/70' : 'bg-emerald-50/80 border-emerald-300') : subCardBg}`}
@@ -1255,7 +1539,7 @@
                 </div>
               </div>
 
-              {/* STEP 4: UPLOAD MATERI & PESAN KHUSUS (BISA DILIPAT AGAR RINGKAS DI HP) */}
+              {/* STEP 4: UPLOAD MATERI & PESAN KHUSUS */}
               <div className={`${cardBg} border rounded-3xl overflow-hidden shadow-sm`}>
                 <button
                   onClick={() => setShowAdvancedUpload(!showAdvancedUpload)}
@@ -1323,7 +1607,7 @@
               </div>
             </div>
 
-            {/* FLOATING BOTTOM START BAR (NYAMAN DI JEMPOL HP) */}
+            {/* FLOATING BOTTOM START BAR */}
             <div className={`fixed bottom-0 left-0 right-0 z-40 p-3 backdrop-blur-xl border-t ${isDark ? 'bg-slate-950/90 border-slate-800' : 'bg-white/90 border-slate-200'}`}>
               <div className="max-w-4xl mx-auto flex items-center justify-between gap-3">
                 <div className="hidden sm:block">
@@ -1385,30 +1669,97 @@
       }
 
       // ==========================================
-      // 2. HALAMAN LOADING
+      // 2. HALAMAN LOADING (GALAKSI INTERAKTIF)
       // ==========================================
       if (gameState === 'loading') {
         return (
-          <div className={`min-h-screen flex flex-col items-center justify-center p-4 overflow-hidden relative ${isDark ? 'bg-slate-950 text-white' : 'bg-indigo-600 text-white'}`}>
-            <div className="rocket-wrapper">
-              <div className="rocket-up-1"><i className="fas fa-rocket text-[70px] md:text-[100px] text-amber-300 -rotate-45"></i></div>
-              <div className="rocket-up-2"><i className="fas fa-rocket text-[50px] md:text-[70px] text-pink-300 -rotate-45"></i></div>
-              <div className="rocket-up-3"><i className="fas fa-rocket text-[45px] md:text-[60px] text-sky-300 -rotate-45"></i></div>
+          <div className="min-h-screen flex flex-col items-center justify-center p-4 overflow-hidden relative bg-gradient-to-b from-slate-950 via-indigo-950 to-purple-950 text-white">
+            {/* Latar Bintang Berkelip */}
+            <div className="fixed inset-0 pointer-events-none overflow-hidden">
+              {STAR_FIELD.map(s => (
+                <div
+                  key={s.id}
+                  className="absolute rounded-full bg-white star-twinkle"
+                  style={{
+                    left: s.left,
+                    top: s.top,
+                    width: `${s.size}px`,
+                    height: `${s.size}px`,
+                    '--dur': s.dur,
+                    '--delay': s.delay
+                  }}
+                />
+              ))}
+              {/* Bintang Jatuh */}
+              <div className="shooting-star" style={{ top: '12%', right: '5%', '--dur': '3.4s', '--delay': '0.3s' }} />
+              <div className="shooting-star" style={{ top: '28%', right: '20%', '--dur': '4.5s', '--delay': '1.8s' }} />
+              <div className="shooting-star" style={{ top: '60%', right: '-5%', '--dur': '3.9s', '--delay': '2.9s' }} />
+
+              {/* Nebula Glow */}
+              <div className="absolute -top-24 -left-24 w-72 h-72 rounded-full bg-indigo-600/25 blur-3xl animate-pulse" />
+              <div className="absolute -bottom-24 -right-24 w-72 h-72 rounded-full bg-fuchsia-600/25 blur-3xl animate-pulse" />
             </div>
 
-            <div className="z-10 w-full max-w-sm text-center flex flex-col items-center backdrop-blur-md bg-black/30 px-6 py-10 rounded-[2rem] border border-white/20 shadow-2xl">
-              <div className="relative w-28 h-28 mb-6 flex items-center justify-center">
-                <svg className="absolute inset-0 w-full h-full text-white/30 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-                  <path d="M21 12a9 9 0 1 1-6.219-8.56" />
-                </svg>
-                <div className="absolute w-[75%] h-[75%] border-[3px] border-dashed border-amber-300/70 rounded-full animate-[spin_4s_linear_infinite_reverse]"></div>
-                <div className={`text-4xl font-black ${countdown <= 5 ? 'text-rose-300 animate-ping' : 'text-amber-300'}`}>
-                  {countdown}
+            {/* Kartu Loading Utama */}
+            <div className="z-10 w-full max-w-sm text-center flex flex-col items-center backdrop-blur-xl bg-white/10 px-6 py-8 rounded-[2.2rem] border border-white/20 shadow-[0_25px_60px_rgba(0,0,0,0.45)]">
+              {/* Arena Orbit Roket */}
+              <div className="relative w-40 h-40 mb-5 flex items-center justify-center">
+                {/* Cincin Orbit Luar */}
+                <div className="absolute inset-0 rounded-full border border-dashed border-sky-300/35 orbit-ring" style={{ '--dur': '9s' }}>
+                  <span className="absolute -top-3 left-1/2 -translate-x-1/2 text-lg">🪐</span>
+                  <span className="absolute -bottom-2.5 left-1/2 -translate-x-1/2 text-sm">⭐</span>
+                </div>
+                {/* Cincin Orbit Dalam */}
+                <div className="absolute inset-4 rounded-full border border-pink-300/35 orbit-ring-rev" style={{ '--dur': '6s' }}>
+                  <span className="absolute top-1/2 -right-2.5 -translate-y-1/2 text-sm">🌙</span>
+                </div>
+
+                {/* Roket Hero & Api Pendorong */}
+                <div className="relative flex flex-col items-center justify-center">
+                  <div className="w-20 h-20 rounded-full bg-gradient-to-br from-indigo-500/40 to-purple-500/40 border border-white/25 flex items-center justify-center shadow-[0_0_35px_rgba(99,102,241,0.65)]">
+                    <i className="fas fa-rocket text-4xl text-amber-300 drop-shadow-[0_4px_12px_rgba(251,191,36,0.8)] rocket-hero"></i>
+                  </div>
+                  {/* Api Thruster */}
+                  <div className="flex items-start gap-0.5 -mt-2">
+                    <div className="w-2 h-4 rounded-b-full bg-gradient-to-b from-amber-300 to-orange-500 rocket-flame" />
+                    <div className="w-3 h-7 rounded-b-full bg-gradient-to-b from-yellow-200 via-orange-400 to-rose-500 rocket-flame" />
+                    <div className="w-2 h-4 rounded-b-full bg-gradient-to-b from-amber-300 to-orange-500 rocket-flame" />
+                  </div>
+                </div>
+
+                {/* Badge Countdown */}
+                <div className="absolute -bottom-1 -right-1 px-2.5 py-1 rounded-full bg-slate-900/90 border border-amber-400/50 text-xs font-black text-amber-300 shadow-lg">
+                  {countdown}s
                 </div>
               </div>
-              <h2 className="text-2xl font-black mb-3">Meracik Soal...</h2>
-              <div className="bg-white/15 px-4 py-2.5 rounded-xl border border-white/20 w-full">
-                <p className="font-bold text-xs md:text-sm truncate">{loadingText}</p>
+
+              <h2 className="text-2xl font-black tracking-tight mb-1 bg-gradient-to-r from-amber-200 via-white to-sky-200 bg-clip-text text-transparent">
+                Misi Sedang Disiapkan!
+              </h2>
+              <p className="text-xs font-bold text-indigo-200 mb-4">
+                {activeSubjectObj.icon} {config.subject} • {config.questionCount} Soal
+              </p>
+
+              {/* Shimmer Progress Bar */}
+              <div className="w-full h-3 rounded-full bg-white/15 overflow-hidden p-0.5 mb-3 border border-white/15">
+                <div
+                  className="h-full rounded-full loading-shimmer transition-all duration-700 ease-out"
+                  style={{ width: `${loadingProgress}%` }}
+                />
+              </div>
+
+              {/* Status Teks Berganti */}
+              <div className="bg-black/25 px-4 py-2.5 rounded-2xl border border-white/15 w-full mb-4">
+                <p key={loadingText} className="font-bold text-xs md:text-sm text-white animate-fade-in">
+                  {loadingText}
+                </p>
+              </div>
+
+              {/* Fun Fact / Tips Anak */}
+              <div className="px-3.5 py-2.5 rounded-2xl bg-indigo-500/20 border border-indigo-300/20 w-full">
+                <p key={funFactIdx} className="text-[11px] font-semibold text-indigo-100 leading-relaxed animate-fade-in">
+                  {LOADING_FUN_FACTS[funFactIdx]}
+                </p>
               </div>
             </div>
           </div>
@@ -1419,21 +1770,69 @@
       // 3. HALAMAN BERMAIN KUIS
       // ==========================================
       if (gameState === 'playing' && currentQ) {
+        const shouldAnimateThisQ = lastAnimatedIdx === currentQuestionIndex;
+
         return (
-          <div className={`min-h-screen ${bgMain} px-3 pt-4 pb-28 md:p-6 transition-colors duration-300`}>
+          <div className={`min-h-screen ${bgMain} px-3 pt-4 pb-28 md:p-6 transition-colors duration-300 relative`}>
+            {/* OVERLAY EFEK KILATAN, KONFETI & BANNER BENAR/SALAH */}
+            {fxOverlay && (
+              <div key={fxOverlay.id} className="fixed inset-0 pointer-events-none z-[260] overflow-hidden">
+                {/* Kilatan Layar Lembut */}
+                <div className={`fixed inset-0 ${fxOverlay.type === 'correct' ? 'flash-correct' : 'flash-wrong'}`} />
+
+                {/* Partikel Ledakan */}
+                {fxOverlay.particles.map(p => (
+                  <span
+                    key={p.id}
+                    className="confetti-particle font-black select-none"
+                    style={{
+                      '--tx': p.tx,
+                      '--ty': p.ty,
+                      '--rot': p.rot,
+                      '--dur': p.dur,
+                      color: p.color,
+                      fontSize: `${p.size}px`
+                    }}
+                  >
+                    {p.shape}
+                  </span>
+                ))}
+
+                {/* Banner Pop Tengah */}
+                <div className="fixed left-1/2 top-[38%] animate-banner-pop">
+                  <div className={`px-6 py-3 rounded-3xl shadow-2xl border-2 text-center backdrop-blur-md ${
+                    fxOverlay.type === 'correct'
+                      ? 'bg-emerald-500/95 border-emerald-200 text-white'
+                      : 'bg-orange-500/95 border-amber-200 text-white'
+                  }`}>
+                    <div className="text-xl md:text-2xl font-black whitespace-nowrap drop-shadow-sm">{fxOverlay.label}</div>
+                    <div className="text-xs font-extrabold opacity-95 mt-0.5 whitespace-nowrap">{fxOverlay.subLabel}</div>
+                  </div>
+                </div>
+              </div>
+            )}
+
             <TopBar/>
 
             <div className="w-full max-w-4xl mx-auto">
-              {/* STATUS BAR: SKOR, PROGRESS, & TOMBOL PETA SOAL */}
-              <div className="flex items-center gap-2.5 mb-4">
-                <div className={`flex items-center gap-1.5 px-3 py-2 rounded-2xl border shadow-sm ${cardBg}`}>
+              {/* STATUS BAR: SKOR, STREAK, PROGRESS, PETA */}
+              <div className="flex items-center gap-2 mb-4">
+                <div className={`flex items-center gap-1.5 px-3 py-2 rounded-2xl border shadow-sm transition-transform ${cardBg} ${scoreBump ? 'animate-score-jump border-amber-400 ring-2 ring-amber-300/60' : ''}`}>
                   <i className="fas fa-trophy text-amber-500"></i>
                   <span className={`font-black text-base ${textMain}`}>{score}</span>
                 </div>
 
+                {/* Lencana Combo Beruntun */}
+                {streak >= 2 && (
+                  <div className="flex items-center gap-1 px-2.5 py-2 rounded-2xl bg-gradient-to-r from-orange-500 to-rose-500 text-white font-black text-xs shadow-sm animate-pop-correct">
+                    <span>🔥</span>
+                    <span>{streak}x</span>
+                  </div>
+                )}
+
                 <div className={`flex-1 h-3 rounded-full overflow-hidden ${isDark ? 'bg-slate-800' : 'bg-slate-200'}`}>
                   <div
-                    className="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 transition-all duration-500"
+                    className="h-full bg-gradient-to-r from-indigo-500 via-sky-500 to-emerald-500 transition-all duration-500"
                     style={{ width: `${(answeredCount / questions.length) * 100}%` }}
                   />
                 </div>
@@ -1447,7 +1846,7 @@
                 </button>
               </div>
 
-              {/* BAR SUARA (MUNCUL DI SEMUA KELAS JIKA voiceEnabled = TRUE) */}
+              {/* BAR SUARA */}
               {config.voiceEnabled && (
                 <div className={`flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 p-3 mb-4 rounded-2xl border shadow-sm ${cardBg}`}>
                   <div className="flex items-center gap-2 flex-1">
@@ -1482,9 +1881,8 @@
                 </div>
               )}
 
-              {/* KARTU SOAL UTAMA */}
-              <div className={`${cardBg} border rounded-3xl p-5 md:p-8 shadow-md mb-4`}>
-                {/* Badge Meta Soal */}
+              {/* KARTU SOAL UTAMA (DENGAN ANIMASI MASUK SAAT GANTI SOAL) */}
+              <div key={currentQuestionIndex} className={`${cardBg} border rounded-3xl p-5 md:p-8 shadow-md mb-4 animate-card-enter`}>
                 <div className="flex flex-wrap items-center gap-1.5 mb-4">
                   <span className={`px-2.5 py-1 font-extrabold rounded-lg border text-[11px] ${levelColors[currentQ.level] || subCardBg}`}>
                     {currentQ.level}
@@ -1499,12 +1897,11 @@
                   )}
                 </div>
 
-                {/* Pertanyaan */}
                 <h2 className={`text-lg md:text-2xl font-extrabold mb-6 leading-relaxed ${textMain}`}>
                   {formatText(currentQ.question)}
                 </h2>
 
-                {/* Tombol Petunjuk (Hint) */}
+                {/* Tombol Petunjuk */}
                 {!isAnswered && currentQ.hint && (
                   <div className="mb-6">
                     <button
@@ -1533,20 +1930,23 @@
                   </div>
                 )}
 
-                {/* Pilihan Jawaban */}
+                {/* Pilihan Jawaban dengan Animasi Pop & Shake */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   {currentQ.options.map((opt, idx) => {
                     let btnStyle = isDark
                       ? "bg-slate-800/80 border-slate-700 text-slate-200 hover:border-indigo-500"
                       : "bg-white border-slate-200 text-slate-700 hover:border-indigo-400 hover:bg-indigo-50/40";
+                    let animClass = "";
 
                     if (isAnswered) {
                       if (idx === currentQ.correctAnswerIndex) {
-                        btnStyle = "bg-emerald-500 border-emerald-600 text-white shadow-md shadow-emerald-500/20";
+                        btnStyle = "bg-emerald-500 border-emerald-600 text-white shadow-lg shadow-emerald-500/25";
+                        animClass = shouldAnimateThisQ ? "animate-pop-correct animate-glow-success" : "";
                       } else if (idx === selectedOption) {
-                        btnStyle = "bg-rose-500 border-rose-600 text-white";
+                        btnStyle = "bg-rose-500 border-rose-600 text-white shadow-md shadow-rose-500/20";
+                        animClass = shouldAnimateThisQ ? "animate-shake-wrong" : "";
                       } else {
-                        btnStyle = isDark ? "bg-slate-800/40 border-slate-800 text-slate-500 opacity-50" : "bg-slate-50 border-slate-200 text-slate-400 opacity-50";
+                        btnStyle = isDark ? "bg-slate-800/40 border-slate-800 text-slate-500 opacity-45" : "bg-slate-50 border-slate-200 text-slate-400 opacity-45";
                       }
                     }
 
@@ -1555,11 +1955,11 @@
                         key={idx}
                         disabled={isAnswered}
                         onClick={() => handleOptionClick(idx)}
-                        className={`w-full text-left p-3.5 md:p-4 rounded-2xl border-2 font-bold text-sm md:text-base transition-all flex items-center gap-3 active:scale-[0.98] ${btnStyle}`}
+                        className={`w-full text-left p-3.5 md:p-4 rounded-2xl border-2 font-bold text-sm md:text-base transition-all flex items-center gap-3 active:scale-[0.97] ${btnStyle} ${animClass}`}
                       >
-                        <span className={`w-8 h-8 rounded-xl flex items-center justify-center text-xs font-black shrink-0 ${
+                        <span className={`w-8 h-8 rounded-xl flex items-center justify-center text-xs font-black shrink-0 transition-transform ${
                           isAnswered && idx === currentQ.correctAnswerIndex
-                            ? 'bg-white text-emerald-600'
+                            ? 'bg-white text-emerald-600 scale-110'
                             : isAnswered && idx === selectedOption
                             ? 'bg-white text-rose-600'
                             : (isDark ? 'bg-slate-700 text-slate-300' : 'bg-slate-100 text-slate-600')
@@ -1567,8 +1967,12 @@
                           {['A', 'B', 'C', 'D'][idx]}
                         </span>
                         <span className="flex-1 leading-snug">{formatText(cleanOptionText(opt))}</span>
-                        {isAnswered && idx === currentQ.correctAnswerIndex && <i className="fas fa-check-circle text-lg"></i>}
-                        {isAnswered && idx === selectedOption && idx !== currentQ.correctAnswerIndex && <i className="fas fa-times-circle text-lg"></i>}
+                        {isAnswered && idx === currentQ.correctAnswerIndex && (
+                          <i className="fas fa-check-circle text-xl animate-bounce"></i>
+                        )}
+                        {isAnswered && idx === selectedOption && idx !== currentQ.correctAnswerIndex && (
+                          <i className="fas fa-times-circle text-xl"></i>
+                        )}
                       </button>
                     );
                   })}
@@ -1583,7 +1987,7 @@
                   }`}>
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="flex items-start gap-3">
-                        <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-lg ${isCorrectAnswer ? 'bg-emerald-500 text-white' : 'bg-orange-500 text-white'}`}>
+                        <div className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 text-lg shadow-sm ${isCorrectAnswer ? 'bg-emerald-500 text-white animate-bounce' : 'bg-orange-500 text-white'}`}>
                           <i className={`fas ${isCorrectAnswer ? 'fa-star' : 'fa-lightbulb'}`}></i>
                         </div>
                         <div>
@@ -1607,16 +2011,14 @@
               </div>
             </div>
 
-            {/* BAR NAVIGASI BAWAH (STICKY DI HP) */}
+            {/* BAR NAVIGASI BAWAH */}
             <div className={`fixed bottom-0 left-0 right-0 z-30 p-3 backdrop-blur-xl border-t ${isDark ? 'bg-slate-950/90 border-slate-800' : 'bg-white/90 border-slate-200'}`}>
               <div className="max-w-4xl mx-auto flex items-center gap-2.5">
                 <button
                   onClick={handlePrevQuestion}
                   disabled={currentQuestionIndex === 0}
                   className={`px-4 py-3 rounded-xl font-extrabold text-sm flex items-center justify-center gap-1.5 border transition-all ${
-                    currentQuestionIndex === 0
-                      ? 'opacity-40 cursor-not-allowed'
-                      : 'active:scale-95'
+                    currentQuestionIndex === 0 ? 'opacity-40 cursor-not-allowed' : 'active:scale-95'
                   } ${isDark ? 'bg-slate-800 border-slate-700 text-slate-200' : 'bg-slate-100 border-slate-200 text-slate-700'}`}
                 >
                   <i className="fas fa-arrow-left"></i>
@@ -1651,7 +2053,7 @@
               </div>
             </div>
 
-            {/* MODAL PETA SOAL (BOTTOM SHEET DI HP) */}
+            {/* MODAL PETA SOAL */}
             {isMapOpen && (
               <div className="fixed inset-0 z-[150] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm sm:p-4" onClick={() => setIsMapOpen(false)}>
                 <div
@@ -1708,13 +2110,12 @@
               </div>
             )}
 
-            {/* MODAL CHAT GURU AI */}
             {isChatOpen && renderChatModal()}
           </div>
         );
       }
 
-      // --- FUNGSI RENDER MODAL CHAT (DIPAKAI DI HALAMAN BERMAIN & HASIL) ---
+      // --- MODAL CHAT GURU AI ---
       function renderChatModal() {
         return (
           <div className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm sm:p-4">
@@ -1744,7 +2145,6 @@
                   </div>
                 </div>
 
-                {/* Tombol Pertanyaan Cepat agar tidak perlu banyak mengetik di HP */}
                 {chatMessages.length === 0 && (
                   <div className="flex flex-wrap gap-1.5 pl-9">
                     {[
@@ -1832,119 +2232,143 @@
           });
 
         return (
-          <div className={`min-h-screen ${bgMain} px-3 pt-4 pb-12 md:p-6 transition-colors duration-300`}>
-            <TopBar/>
-
-            <div className="w-full max-w-4xl mx-auto space-y-5">
-              {/* Kartu Skor Utama */}
-              <div className={`${cardBg} border rounded-3xl p-6 md:p-8 text-center shadow-lg`}>
-                <div className="w-20 h-20 mx-auto mb-3 rounded-3xl bg-gradient-to-br from-amber-300 to-orange-500 flex items-center justify-center text-white shadow-lg">
-                  <i className="fas fa-trophy text-4xl"></i>
-                </div>
-                <h2 className={`text-2xl md:text-3xl font-black mb-1 ${textMain}`}>
-                  {percentage >= 80 ? "Luar Biasa Hebat! 🌟" : percentage >= 60 ? "Bagus Sekali! 👏" : "Tetap Semangat Belajar! 💪"}
-                </h2>
-                <p className={`text-xs md:text-sm font-semibold mb-4 ${textSub}`}>
-                  {config.grade === 'TK / PAUD' ? 'TK / PAUD' : `Kelas ${config.grade}`} • {config.subject}
-                </p>
-
-                <div className="inline-flex items-baseline gap-2 px-6 py-3 rounded-2xl bg-indigo-50 dark:bg-indigo-900/30 mb-6">
-                  <span className="text-5xl font-black text-indigo-600 dark:text-indigo-400">{percentage}</span>
-                  <span className={`text-sm font-bold ${textSub}`}>({score}/{questions.length} Benar)</span>
-                </div>
-
-                {/* Tombol Aksi Cepat */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                  {wrongCount > 0 && (
-                    <button
-                      onClick={handleRetryWrong}
-                      className="py-3 px-4 rounded-xl bg-orange-500 hover:bg-orange-400 text-white font-extrabold text-xs md:text-sm shadow-md active:scale-95 transition-all flex items-center justify-center gap-2"
-                    >
-                      <i className="fas fa-redo"></i>
-                      <span>Ulangi yang Salah ({wrongCount})</span>
-                    </button>
-                  )}
-                  <button
-                    onClick={fetchQuestions}
-                    className={`py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white font-extrabold text-xs md:text-sm shadow-md active:scale-95 transition-all flex items-center justify-center gap-2 ${wrongCount === 0 ? 'sm:col-span-2' : ''}`}
-                  >
-                    <i className="fas fa-magic"></i>
-                    <span>Buat Soal Baru (Materi Sama)</span>
-                  </button>
-                  <button
-                    onClick={backToHome}
-                    className={`py-3 px-4 rounded-xl font-extrabold text-xs md:text-sm border active:scale-95 transition-all flex items-center justify-center gap-2 ${isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-100 border-slate-200 text-slate-700'}`}
-                  >
-                    <i className="fas fa-sliders-h"></i>
-                    <span>Ganti Materi</span>
-                  </button>
-                </div>
+          <div className={`min-h-screen ${bgMain} px-3 pt-4 pb-12 md:p-6 transition-colors duration-300 relative overflow-hidden`}>
+            {/* Hujan Konfeti Perayaan jika Nilai >= 60 */}
+            {percentage >= 60 && (
+              <div className="fixed inset-0 pointer-events-none overflow-hidden z-10">
+                {RESULT_RAIN.map(piece => (
+                  <div
+                    key={piece.id}
+                    className="confetti-rain-piece"
+                    style={{
+                      left: piece.left,
+                      width: `${piece.size}px`,
+                      height: piece.isCircle ? `${piece.size}px` : `${piece.size * 1.5}px`,
+                      backgroundColor: piece.color,
+                      borderRadius: piece.isCircle ? '999px' : '2px',
+                      '--dur': piece.dur,
+                      '--delay': piece.delay
+                    }}
+                  />
+                ))}
               </div>
+            )}
 
-              {/* Eksplorasi Pembahasan */}
-              <div className={`${cardBg} border rounded-3xl p-4 md:p-6 shadow-sm`}>
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-                  <h3 className={`font-black text-base md:text-lg ${textMain}`}>📚 Review & Pembahasan</h3>
-                  <div className="flex gap-1.5">
-                    {[
-                      { id: 'all', label: `Semua (${questions.length})` },
-                      { id: 'wrong', label: `Salah/Kosong (${questions.length - score})` },
-                      { id: 'correct', label: `Benar (${score})` }
-                    ].map(tab => (
+            <div className="relative z-20">
+              <TopBar/>
+
+              <div className="w-full max-w-4xl mx-auto space-y-5">
+                <div className={`${cardBg} border rounded-3xl p-6 md:p-8 text-center shadow-lg animate-card-enter`}>
+                  <div className="relative w-24 h-24 mx-auto mb-3 flex items-center justify-center">
+                    <div className="absolute inset-0 rounded-full bg-amber-400/25 blur-xl animate-pulse" />
+                    <div className="relative w-20 h-20 rounded-3xl bg-gradient-to-br from-amber-300 to-orange-500 flex items-center justify-center text-white shadow-xl animate-trophy-float">
+                      <i className="fas fa-trophy text-4xl"></i>
+                    </div>
+                  </div>
+
+                  <h2 className={`text-2xl md:text-3xl font-black mb-1 ${textMain}`}>
+                    {percentage >= 80 ? "Luar Biasa Hebat! 🌟" : percentage >= 60 ? "Bagus Sekali! 👏" : "Tetap Semangat Belajar! 💪"}
+                  </h2>
+                  <p className={`text-xs md:text-sm font-semibold mb-4 ${textSub}`}>
+                    {config.grade === 'TK / PAUD' ? 'TK / PAUD' : `Kelas ${config.grade}`} • {config.subject}
+                  </p>
+
+                  <div className="inline-flex items-baseline gap-2 px-6 py-3 rounded-2xl bg-indigo-50 dark:bg-indigo-900/30 mb-6 animate-pop-correct">
+                    <span className="text-5xl font-black text-indigo-600 dark:text-indigo-400">{percentage}</span>
+                    <span className={`text-sm font-bold ${textSub}`}>({score}/{questions.length} Benar)</span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    {wrongCount > 0 && (
                       <button
-                        key={tab.id}
-                        onClick={() => setResultFilter(tab.id)}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                          resultFilter === tab.id
-                            ? 'bg-indigo-600 text-white'
-                            : (isDark ? 'bg-slate-800 text-slate-400' : 'bg-slate-100 text-slate-600')
-                        }`}
+                        onClick={handleRetryWrong}
+                        className="py-3 px-4 rounded-xl bg-orange-500 hover:bg-orange-400 text-white font-extrabold text-xs md:text-sm shadow-md active:scale-95 transition-all flex items-center justify-center gap-2"
                       >
-                        {tab.label}
+                        <i className="fas fa-redo"></i>
+                        <span>Ulangi yang Salah ({wrongCount})</span>
                       </button>
-                    ))}
+                    )}
+                    <button
+                      onClick={fetchQuestions}
+                      className={`py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white font-extrabold text-xs md:text-sm shadow-md active:scale-95 transition-all flex items-center justify-center gap-2 ${wrongCount === 0 ? 'sm:col-span-2' : ''}`}
+                    >
+                      <i className="fas fa-magic"></i>
+                      <span>Buat Soal Baru (Materi Sama)</span>
+                    </button>
+                    <button
+                      onClick={backToHome}
+                      className={`py-3 px-4 rounded-xl font-extrabold text-xs md:text-sm border active:scale-95 transition-all flex items-center justify-center gap-2 ${isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-100 border-slate-200 text-slate-700'}`}
+                    >
+                      <i className="fas fa-sliders-h"></i>
+                      <span>Ganti Materi</span>
+                    </button>
                   </div>
                 </div>
 
-                <div className="space-y-3">
-                  {filteredReview.map(item => {
-                    const isRight = item.userAns === item.correctAnswerIndex;
-                    return (
-                      <div key={item.originalIndex} className={`p-4 rounded-2xl border ${subCardBg}`}>
-                        <div className="flex items-start justify-between gap-2 mb-2">
-                          <span className={`text-xs font-extrabold px-2.5 py-0.5 rounded-lg ${isRight ? 'bg-emerald-500 text-white' : 'bg-rose-500 text-white'}`}>
-                            Soal #{item.originalIndex + 1} • {isRight ? 'Benar' : item.userAns === undefined ? 'Belum Dijawab' : 'Kurang Tepat'}
-                          </span>
-                          <button
-                            onClick={() => openChatForQuestion(item)}
-                            className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1"
-                          >
-                            <i className="fas fa-robot"></i> Tanya AI
-                          </button>
-                        </div>
+                <div className={`${cardBg} border rounded-3xl p-4 md:p-6 shadow-sm`}>
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                    <h3 className={`font-black text-base md:text-lg ${textMain}`}>📚 Review & Pembahasan</h3>
+                    <div className="flex gap-1.5">
+                      {[
+                        { id: 'all', label: `Semua (${questions.length})` },
+                        { id: 'wrong', label: `Salah/Kosong (${questions.length - score})` },
+                        { id: 'correct', label: `Benar (${score})` }
+                      ].map(tab => (
+                        <button
+                          key={tab.id}
+                          onClick={() => setResultFilter(tab.id)}
+                          className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                            resultFilter === tab.id
+                              ? 'bg-indigo-600 text-white'
+                              : (isDark ? 'bg-slate-800 text-slate-400' : 'bg-slate-100 text-slate-600')
+                          }`}
+                        >
+                          {tab.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
 
-                        <p className={`font-bold text-sm mb-2.5 ${textMain}`}>{formatText(item.question)}</p>
+                  <div className="space-y-3">
+                    {filteredReview.map(item => {
+                      const isRight = item.userAns === item.correctAnswerIndex;
+                      return (
+                        <div key={item.originalIndex} className={`p-4 rounded-2xl border ${subCardBg}`}>
+                          <div className="flex items-start justify-between gap-2 mb-2">
+                            <span className={`text-xs font-extrabold px-2.5 py-0.5 rounded-lg ${isRight ? 'bg-emerald-500 text-white' : 'bg-rose-500 text-white'}`}>
+                              Soal #{item.originalIndex + 1} • {isRight ? 'Benar' : item.userAns === undefined ? 'Belum Dijawab' : 'Kurang Tepat'}
+                            </span>
+                            <button
+                              onClick={() => openChatForQuestion(item)}
+                              className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1"
+                            >
+                              <i className="fas fa-robot"></i> Tanya AI
+                            </button>
+                          </div>
 
-                        <div className="text-xs space-y-1 mb-2.5">
-                          {item.userAns !== undefined && !isRight && (
-                            <p className="text-rose-500 font-bold">
-                              ✗ Jawabanmu: {cleanOptionText(item.options[item.userAns])}
+                          <p className={`font-bold text-sm mb-2.5 ${textMain}`}>{formatText(item.question)}</p>
+
+                          <div className="text-xs space-y-1 mb-2.5">
+                            {item.userAns !== undefined && !isRight && (
+                              <p className="text-rose-500 font-bold">
+                                ✗ Jawabanmu: {cleanOptionText(item.options[item.userAns])}
+                              </p>
+                            )}
+                            <p className="text-emerald-600 dark:text-emerald-400 font-bold">
+                              ✓ Jawaban Benar: {cleanOptionText(item.options[item.correctAnswerIndex])}
                             </p>
-                          )}
-                          <p className="text-emerald-600 dark:text-emerald-400 font-bold">
-                            ✓ Jawaban Benar: {cleanOptionText(item.options[item.correctAnswerIndex])}
+                          </div>
+
+                          <p className={`text-xs p-2.5 rounded-xl leading-relaxed ${isDark ? 'bg-slate-900/70 text-slate-300' : 'bg-white text-slate-600 border border-slate-100'}`}>
+                            💡 {formatText(item.explanation)}
                           </p>
                         </div>
-
-                        <p className={`text-xs p-2.5 rounded-xl leading-relaxed ${isDark ? 'bg-slate-900/70 text-slate-300' : 'bg-white text-slate-600 border border-slate-100'}`}>
-                          💡 {formatText(item.explanation)}
-                        </p>
-                      </div>
-                    );
-                  })}
-                  {filteredReview.length === 0 && (
-                    <p className={`text-center py-6 text-sm font-bold ${textSub}`}>Tidak ada soal di kategori ini 🎉</p>
-                  )}
+                      );
+                    })}
+                    {filteredReview.length === 0 && (
+                      <p className={`text-center py-6 text-sm font-bold ${textSub}`}>Tidak ada soal di kategori ini 🎉</p>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
@@ -1961,7 +2385,7 @@
         return (
           <div className={`min-h-screen ${bgMain} px-4 pt-6 flex flex-col items-center`}>
             <TopBar/>
-            <div className={`${cardBg} p-7 rounded-3xl shadow-xl max-w-md w-full text-center border mt-10`}>
+            <div className={`${cardBg} p-7 rounded-3xl shadow-xl max-w-md w-full text-center border mt-10 animate-card-enter`}>
               <div className="bg-rose-100 dark:bg-rose-900/40 w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4">
                 <i className="fas fa-exclamation-triangle text-3xl text-rose-500"></i>
               </div>
