@@ -10,7 +10,7 @@
 
   <title>Kuis Cerdas Anak TK & SD - Kurikulum Merdeka</title>
 
-  <!-- Font Figtree agar tampilan modern & nyaman dibaca di HP -->
+  <!-- Font Figtree -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -19,6 +19,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
+      darkMode: 'class',
       theme: {
         extend: {
           fontFamily: {
@@ -41,34 +42,242 @@
 
   <style>
     * { -webkit-tap-highlight-color: transparent; }
-    body { font-family: 'Figtree', sans-serif; }
+    body { font-family: 'Figtree', sans-serif; overflow-x: hidden; }
 
-    /* Sembunyikan scrollbar di chip horizontal agar rapi di HP */
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-    @keyframes flyStraightUp {
-      0% { transform: translateY(110vh); opacity: 1; }
-      100% { transform: translateY(-30vh); opacity: 1; }
+    /* === ANIMASI MASKOT === */
+    @keyframes mascotFloat {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-5px) rotate(1.5deg); }
     }
-    .rocket-wrapper {
-      position: fixed; top: 0; left: 0; right: 0; bottom: 0;
-      pointer-events: none; overflow: hidden; z-index: 0;
+    .mascot-idle {
+      animation: mascotFloat 2.8s ease-in-out infinite;
     }
-    .rocket-up-1 {
-      position: absolute; left: 50%; margin-left: -40px;
-      animation: flyStraightUp 2.5s cubic-bezier(0.6, -0.28, 0.735, 0.045) infinite;
+
+    @keyframes mascotJump {
+      0%, 100% { transform: translateY(0) scale(1); }
+      25% { transform: translateY(-14px) scale(1.08) rotate(-4deg); }
+      50% { transform: translateY(0) scale(0.95) rotate(2deg); }
+      75% { transform: translateY(-9px) scale(1.05) rotate(4deg); }
     }
-    .rocket-up-2 {
-      position: absolute; left: 15%; margin-left: -30px;
-      animation: flyStraightUp 3s cubic-bezier(0.6, -0.28, 0.735, 0.045) infinite;
-      animation-delay: 0.8s; opacity: 0.7;
+    .mascot-happy {
+      animation: mascotJump 0.85s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
     }
-    .rocket-up-3 {
-      position: absolute; left: 85%; margin-left: -30px;
-      animation: flyStraightUp 2.8s cubic-bezier(0.6, -0.28, 0.735, 0.045) infinite;
-      animation-delay: 1.5s; opacity: 0.8;
+
+    @keyframes mascotWobble {
+      0%, 100% { transform: rotate(0deg) translateY(0); }
+      25% { transform: rotate(-6deg) translateY(2px); }
+      75% { transform: rotate(6deg) translateY(2px); }
     }
+    .mascot-encourage {
+      animation: mascotWobble 1.6s ease-in-out infinite;
+    }
+
+    @keyframes mascotThink {
+      0%, 100% { transform: rotate(-4deg) translateY(0); }
+      50% { transform: rotate(4deg) translateY(-4px); }
+    }
+    .mascot-thinking {
+      animation: mascotThink 2.2s ease-in-out infinite;
+    }
+
+    @keyframes mascotBlink {
+      0%, 92%, 100% { transform: scaleY(1); }
+      96% { transform: scaleY(0.1); }
+    }
+    .mascot-eyes-blink {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: mascotBlink 3.6s ease-in-out infinite;
+    }
+
+    @keyframes mascotTalkMouth {
+      0%, 100% { transform: scaleY(0.5); }
+      50% { transform: scaleY(1.35); }
+    }
+    .mascot-talk {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: mascotTalkMouth 0.24s ease-in-out infinite;
+    }
+
+    @keyframes mascotSpaceFloat {
+      0%, 100% { transform: translateY(0px) rotate(-5deg); }
+      50% { transform: translateY(-12px) rotate(6deg); }
+    }
+    .mascot-space {
+      animation: mascotSpaceFloat 2.4s ease-in-out infinite;
+    }
+
+    /* === ANIMASI LOADING LUAR ANGKASA === */
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.25; transform: scale(0.8); }
+      50% { opacity: 1; transform: scale(1.25); }
+    }
+    .star-twinkle {
+      animation: twinkle var(--dur, 2.5s) ease-in-out infinite;
+      animation-delay: var(--delay, 0s);
+    }
+
+    @keyframes shootingStar {
+      0% { transform: translate(0, 0) rotate(-35deg) scaleX(0.2); opacity: 0; }
+      10% { opacity: 1; transform: translate(-40px, 30px) rotate(-35deg) scaleX(1); }
+      35% { opacity: 0; transform: translate(-260px, 195px) rotate(-35deg) scaleX(1.3); }
+      100% { opacity: 0; transform: translate(-260px, 195px) rotate(-35deg); }
+    }
+    .shooting-star {
+      position: absolute;
+      width: 90px;
+      height: 2.5px;
+      background: linear-gradient(90deg, rgba(255,255,255,1), rgba(255,255,255,0));
+      border-radius: 999px;
+      animation: shootingStar var(--dur, 4s) ease-out infinite;
+      animation-delay: var(--delay, 0s);
+      opacity: 0;
+    }
+
+    @keyframes orbitRotate {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .orbit-ring {
+      animation: orbitRotate var(--dur, 8s) linear infinite;
+    }
+    .orbit-ring-rev {
+      animation: orbitRotate var(--dur, 12s) linear infinite reverse;
+    }
+
+    @keyframes shimmerBar {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    .loading-shimmer {
+      background: linear-gradient(90deg, #38bdf8, #818cf8, #f472b6, #fbbf24, #38bdf8);
+      background-size: 200% 100%;
+      animation: shimmerBar 2s linear infinite;
+    }
+
+    /* === ANIMASI JAWABAN BENAR & SALAH === */
+    @keyframes popCorrect {
+      0% { transform: scale(1); }
+      30% { transform: scale(1.07); }
+      55% { transform: scale(0.97); }
+      80% { transform: scale(1.03); }
+      100% { transform: scale(1); }
+    }
+    .animate-pop-correct {
+      animation: popCorrect 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    @keyframes glowSuccess {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+      70% { box-shadow: 0 0 0 16px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+    .animate-glow-success {
+      animation: glowSuccess 0.9s ease-out 2;
+    }
+
+    @keyframes shakeWrong {
+      0%, 100% { transform: translateX(0); }
+      15% { transform: translateX(-9px) rotate(-1deg); }
+      30% { transform: translateX(8px) rotate(1deg); }
+      45% { transform: translateX(-6px) rotate(-0.6deg); }
+      60% { transform: translateX(6px) rotate(0.6deg); }
+      75% { transform: translateX(-3px); }
+      90% { transform: translateX(2px); }
+    }
+    .animate-shake-wrong {
+      animation: shakeWrong 0.5s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+
+    @keyframes confettiExplode {
+      0% {
+        transform: translate(0, 0) scale(0.3) rotate(0deg);
+        opacity: 1;
+      }
+      20% {
+        opacity: 1;
+        transform: translate(calc(var(--tx) * 0.45), calc(var(--ty) * 0.45)) scale(1.15) rotate(calc(var(--rot) * 0.4));
+      }
+      100% {
+        transform: translate(var(--tx), calc(var(--ty) + 120px)) scale(0.7) rotate(var(--rot));
+        opacity: 0;
+      }
+    }
+    .confetti-particle {
+      position: fixed;
+      left: 50%;
+      top: 45%;
+      pointer-events: none;
+      z-index: 300;
+      animation: confettiExplode var(--dur, 1.15s) cubic-bezier(0.15, 0.85, 0.35, 1) forwards;
+    }
+
+    @keyframes confettiRain {
+      0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
+      85% { opacity: 1; }
+      100% { transform: translateY(110vh) rotate(540deg); opacity: 0; }
+    }
+    .confetti-rain-piece {
+      position: fixed;
+      top: -20px;
+      pointer-events: none;
+      z-index: 250;
+      animation: confettiRain var(--dur, 3.2s) linear infinite;
+      animation-delay: var(--delay, 0s);
+    }
+
+    @keyframes bannerPop {
+      0% { opacity: 0; transform: translate(-50%, 24px) scale(0.5); }
+      20% { opacity: 1; transform: translate(-50%, -6px) scale(1.1); }
+      32% { opacity: 1; transform: translate(-50%, 0px) scale(1); }
+      80% { opacity: 1; transform: translate(-50%, -14px) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -44px) scale(0.85); }
+    }
+    .animate-banner-pop {
+      animation: bannerPop 1.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes screenFlashGreen {
+      0% { opacity: 0; }
+      20% { opacity: 0.35; }
+      100% { opacity: 0; }
+    }
+    .flash-correct {
+      background: radial-gradient(circle, rgba(16,185,129,0.45) 0%, rgba(16,185,129,0) 72%);
+      animation: screenFlashGreen 0.7s ease-out forwards;
+    }
+
+    @keyframes screenFlashWarm {
+      0% { opacity: 0; }
+      20% { opacity: 0.32; }
+      100% { opacity: 0; }
+    }
+    .flash-wrong {
+      background: radial-gradient(circle, rgba(244,63,94,0.35) 0%, rgba(251,146,60,0) 72%);
+      animation: screenFlashWarm 0.65s ease-out forwards;
+    }
+
+    @keyframes scoreJump {
+      0%, 100% { transform: scale(1); }
+      40% { transform: scale(1.32) rotate(-6deg); }
+      70% { transform: scale(0.95) rotate(3deg); }
+    }
+    .animate-score-jump {
+      animation: scoreJump 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes cardEnter {
+      from { opacity: 0; transform: translateY(14px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-card-enter {
+      animation: cardEnter 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
     @keyframes slideUp {
       from { transform: translateY(100%); opacity: 0; }
       to { transform: translateY(0); opacity: 1; }
@@ -76,12 +285,21 @@
     .modal-slide-up {
       animation: slideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
+
     @keyframes fadeIn {
       from { opacity: 0; transform: translateY(-8px); }
       to { opacity: 1; transform: translateY(0); }
     }
     .animate-fade-in {
       animation: fadeIn 0.25s ease-out forwards;
+    }
+
+    @keyframes trophyFloat {
+      0%, 100% { transform: translateY(0) rotate(-3deg); }
+      50% { transform: translateY(-8px) rotate(3deg); }
+    }
+    .animate-trophy-float {
+      animation: trophyFloat 2.4s ease-in-out infinite;
     }
   </style>
 </head>
@@ -92,6 +310,28 @@
     const { useState, useEffect, useRef, useMemo } = React;
 
     const apiKey = "";
+
+    // --- HELPER STORAGE AMAN UNTUK SEMUA BROWSER HP ---
+    function safeGetStorage(key, fallback) {
+      try {
+        const val = localStorage.getItem(key);
+        return val !== null ? val : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function safeSetStorage(key, value) {
+      try {
+        localStorage.setItem(key, value);
+      } catch (e) {}
+    }
+
+    function safeRemoveStorage(key) {
+      try {
+        localStorage.removeItem(key);
+      } catch (e) {}
+    }
 
     // --- HELPER AUDIO PCM KE WAV ---
     function base64ToArrayBuffer(base64) {
@@ -114,9 +354,9 @@
       const buffer = new ArrayBuffer(44 + dataSize);
       const view = new DataView(buffer);
 
-      const writeString = (view, offset, string) => {
-        for (let i = 0; i < string.length; i++) {
-          view.setUint8(offset + i, string.charCodeAt(i));
+      const writeString = (v, offset, str) => {
+        for (let i = 0; i < str.length; i++) {
+          v.setUint8(offset + i, str.charCodeAt(i));
         }
       };
 
@@ -141,6 +381,250 @@
       return buffer;
     }
 
+    // --- DATA MASKOT INTERAKTIF ---
+    const MASCOTS = [
+      {
+        id: 'robo',
+        name: 'Bobi',
+        title: 'Robot Pintar',
+        colorClass: 'from-sky-400 to-indigo-500',
+        greeting: 'Bip-bop! Halo, aku Bobi! Yuk kita taklukkan kuis hari ini! 🤖✨',
+        tapLines: [
+          'Bip-bop! Kamu pasti bisa jawab soal ini! ⚡',
+          'Scan otak aktif... wah kamu makin pintar! 🧠',
+          'Kalau ragu, pakai petunjuk ya temanku! 💡',
+          'Semangat terus! Aku selalu di sisimu! 🚀'
+        ]
+      },
+      {
+        id: 'cat',
+        name: 'Kiko',
+        title: 'Kucing Ceria',
+        colorClass: 'from-amber-400 to-orange-500',
+        greeting: 'Meow! Aku Kiko! Belajar sambil main bareng yuk! 🐱💛',
+        tapLines: [
+          'Meow! Fokus dan baca pelan-pelan ya! 🐾',
+          'Purrr~ Kamu anak yang rajin sekali! 🌟',
+          'Ayo kumpulkan bintang sebanyak mungkin! ⭐',
+          'Jangan takut salah, yang penting berani coba! 💪'
+        ]
+      },
+      {
+        id: 'dino',
+        name: 'Dino',
+        title: 'Dino Ramah',
+        colorClass: 'from-emerald-400 to-teal-500',
+        greeting: 'Rawr! Aku Dino! Siap berpetualang menjawab soal seru? 🦖💚',
+        tapLines: [
+          'Rawr! Tunjukkan kecerdasan supermu! 🦕✨',
+          'Pelan-pelan saja, Dino temani sampai selesai! 🌿',
+          'Hebat! Belajar bikin kita sekuat dinosaurus! 💪',
+          'Yuk cari jawaban yang paling tepat! 🎯'
+        ]
+      },
+      {
+        id: 'owl',
+        name: 'Owi',
+        title: 'Burung Hantu Bijak',
+        colorClass: 'from-purple-400 to-fuchsia-500',
+        greeting: 'Huu-huu! Aku Owi! Mari kita belajar dengan gembira! 🦉💜',
+        tapLines: [
+          'Huu-huu! Teliti ya, jawabannya ada di depan mata! 👀',
+          'Anak pintar selalu suka membaca soal dengan tenang! 📖',
+          'Kalau bingung, boleh tanya Guru AI setelah menjawab! ✨',
+          'Keren! Owi bangga sama semangat belajarmu! 🏆'
+        ]
+      }
+    ];
+
+    // --- FUNGSI RENDER SVG MASKOT (AMAN TANPA TAG KUSTOM) ---
+    function renderMascot({ id = 'robo', mood = 'idle', size = 76, spaceHelmet = false, className = '' }) {
+      const animClass = spaceHelmet
+        ? 'mascot-space'
+        : mood === 'happy'
+        ? 'mascot-happy'
+        : mood === 'encourage'
+        ? 'mascot-encourage'
+        : mood === 'thinking'
+        ? 'mascot-thinking'
+        : 'mascot-idle';
+
+      const renderEyes = (eyeColor, yPos) => {
+        if (mood === 'happy') {
+          return (
+            <g stroke={eyeColor} strokeWidth="4.2" strokeLinecap="round" fill="none">
+              <path d={`M 33 ${yPos + 2} Q 39 ${yPos - 7} 45 ${yPos + 2}`} />
+              <path d={`M 55 ${yPos + 2} Q 61 ${yPos - 7} 67 ${yPos + 2}`} />
+            </g>
+          );
+        }
+        if (mood === 'encourage') {
+          return (
+            <g>
+              <circle cx="39" cy={yPos} r="4.8" fill={eyeColor} />
+              <circle cx="61" cy={yPos} r="4.8" fill={eyeColor} />
+              <circle cx="37.5" cy={yPos - 1.5} r="1.6" fill="#ffffff" />
+              <circle cx="59.5" cy={yPos - 1.5} r="1.6" fill="#ffffff" />
+              <path d={`M 32 ${yPos - 7} Q 39 ${yPos - 10} 44 ${yPos - 6}`} stroke={eyeColor} strokeWidth="2.4" strokeLinecap="round" fill="none" />
+              <path d={`M 56 ${yPos - 6} Q 61 ${yPos - 10} 68 ${yPos - 7}`} stroke={eyeColor} strokeWidth="2.4" strokeLinecap="round" fill="none" />
+            </g>
+          );
+        }
+        if (mood === 'thinking') {
+          return (
+            <g>
+              <circle cx="39" cy={yPos} r="5.2" fill="#ffffff" />
+              <circle cx="61" cy={yPos} r="5.2" fill="#ffffff" />
+              <circle cx="41" cy={yPos - 2} r="3" fill={eyeColor} />
+              <circle cx="63" cy={yPos - 2} r="3" fill={eyeColor} />
+            </g>
+          );
+        }
+        return (
+          <g className="mascot-eyes-blink">
+            <circle cx="39" cy={yPos} r="5.2" fill={eyeColor} />
+            <circle cx="61" cy={yPos} r="5.2" fill={eyeColor} />
+            <circle cx="37.2" cy={yPos - 1.8} r="1.9" fill="#ffffff" />
+            <circle cx="59.2" cy={yPos - 1.8} r="1.9" fill="#ffffff" />
+          </g>
+        );
+      };
+
+      const renderMouth = (strokeColor, yPos) => {
+        if (mood === 'speaking') {
+          return (
+            <ellipse cx="50" cy={yPos} rx="6.5" ry="5.5" fill="#fb7185" stroke={strokeColor} strokeWidth="2.5" className="mascot-talk" />
+          );
+        }
+        if (mood === 'happy') {
+          return (
+            <g>
+              <path d={`M 40 ${yPos - 2} Q 50 ${yPos + 12} 60 ${yPos - 2} Z`} fill="#fb7185" stroke={strokeColor} strokeWidth="2.5" strokeLinejoin="round" />
+              <path d={`M 45 ${yPos + 4} Q 50 ${yPos + 7} 55 ${yPos + 4}`} stroke="#fda4af" strokeWidth="2" strokeLinecap="round" fill="none" />
+            </g>
+          );
+        }
+        if (mood === 'encourage') {
+          return (
+            <path d={`M 44 ${yPos + 2} Q 50 ${yPos - 2} 56 ${yPos + 2}`} stroke={strokeColor} strokeWidth="3" strokeLinecap="round" fill="none" />
+          );
+        }
+        if (mood === 'thinking') {
+          return (
+            <circle cx="53" cy={yPos} r="3.2" fill="none" stroke={strokeColor} strokeWidth="2.8" />
+          );
+        }
+        return (
+          <path d={`M 43 ${yPos - 1} Q 50 ${yPos + 6} 57 ${yPos - 1}`} stroke={strokeColor} strokeWidth="3" strokeLinecap="round" fill="none" />
+        );
+      };
+
+      return (
+        <div className={`relative inline-flex items-center justify-center select-none ${animClass} ${className}`} style={{ width: size, height: size }}>
+          <svg viewBox="0 0 100 100" className="w-full h-full drop-shadow-md overflow-visible">
+            {id === 'robo' && (
+              <g>
+                <line x1="50" y1="22" x2="50" y2="10" stroke="#6366f1" strokeWidth="4" strokeLinecap="round" />
+                <circle cx="50" cy="8" r="5" fill={mood === 'happy' ? '#facc15' : '#38bdf8'} stroke="#ffffff" strokeWidth="2" />
+                <rect x="11" y="42" width="9" height="22" rx="4.5" fill="#4f46e5" />
+                <rect x="80" y="42" width="9" height="22" rx="4.5" fill="#4f46e5" />
+                <rect x="18" y="22" width="64" height="62" rx="20" fill="#6366f1" stroke="#ffffff" strokeWidth="3" />
+                <rect x="25" y="32" width="50" height="44" rx="13" fill="#e0f2fe" />
+                <circle cx="31" cy="61" r="4" fill="#fb7185" opacity={mood === 'happy' ? '0.75' : '0.4'} />
+                <circle cx="69" cy="61" r="4" fill="#fb7185" opacity={mood === 'happy' ? '0.75' : '0.4'} />
+                {renderEyes('#1e3a8a', 50)}
+                {renderMouth('#1e3a8a', 64)}
+              </g>
+            )}
+
+            {id === 'cat' && (
+              <g>
+                <path d="M 22 44 L 18 14 L 44 26 Z" fill="#f59e0b" stroke="#ffffff" strokeWidth="3" strokeLinejoin="round" />
+                <path d="M 78 44 L 82 14 L 56 26 Z" fill="#f59e0b" stroke="#ffffff" strokeWidth="3" strokeLinejoin="round" />
+                <path d="M 24 38 L 22 21 L 37 28 Z" fill="#fda4af" />
+                <path d="M 76 38 L 78 21 L 63 28 Z" fill="#fda4af" />
+                <ellipse cx="50" cy="56" rx="34" ry="30" fill="#fbbf24" stroke="#ffffff" strokeWidth="3" />
+                <path d="M 45 27 L 47 35 M 50 26 L 50 36 M 55 27 L 53 35" stroke="#d97706" strokeWidth="3" strokeLinecap="round" />
+                <ellipse cx="50" cy="65" rx="15" ry="11" fill="#fef3c7" />
+                <circle cx="30" cy="60" r="4.5" fill="#fb7185" opacity={mood === 'happy' ? '0.75' : '0.4'} />
+                <circle cx="70" cy="60" r="4.5" fill="#fb7185" opacity={mood === 'happy' ? '0.75' : '0.4'} />
+                <g stroke="#b45309" strokeWidth="2.2" strokeLinecap="round">
+                  <line x1="12" y1="56" x2="24" y2="58" />
+                  <line x1="12" y1="64" x2="24" y2="63" />
+                  <line x1="88" y1="56" x2="76" y2="58" />
+                  <line x1="88" y1="64" x2="76" y2="63" />
+                </g>
+                <polygon points="47,58 53,58 50,62" fill="#f43f5e" />
+                {renderEyes('#451a03', 51)}
+                {renderMouth('#451a03', 67)}
+              </g>
+            )}
+
+            {id === 'dino' && (
+              <g>
+                <circle cx="35" cy="21" r="7" fill="#fbbf24" stroke="#ffffff" strokeWidth="2" />
+                <circle cx="50" cy="16" r="8" fill="#fbbf24" stroke="#ffffff" strokeWidth="2" />
+                <circle cx="65" cy="21" r="7" fill="#fbbf24" stroke="#ffffff" strokeWidth="2" />
+                <rect x="16" y="23" width="68" height="62" rx="28" fill="#10b981" stroke="#ffffff" strokeWidth="3" />
+                <ellipse cx="50" cy="70" rx="22" ry="13" fill="#a7f3d0" />
+                <circle cx="29" cy="60" r="4.5" fill="#fb7185" opacity={mood === 'happy' ? '0.75' : '0.45'} />
+                <circle cx="71" cy="60" r="4.5" fill="#fb7185" opacity={mood === 'happy' ? '0.75' : '0.45'} />
+                {renderEyes('#064e3b', 49)}
+                {renderMouth('#064e3b', 64)}
+              </g>
+            )}
+
+            {id === 'owl' && (
+              <g>
+                <path d="M 22 36 L 16 16 L 38 25 Z" fill="#7c3aed" stroke="#ffffff" strokeWidth="2.5" strokeLinejoin="round" />
+                <path d="M 78 36 L 84 16 L 62 25 Z" fill="#7c3aed" stroke="#ffffff" strokeWidth="2.5" strokeLinejoin="round" />
+                <ellipse cx="50" cy="54" rx="34" ry="33" fill="#8b5cf6" stroke="#ffffff" strokeWidth="3" />
+                <circle cx="37" cy="49" r="14" fill="#f5f3ff" stroke="#ddd6fe" strokeWidth="2" />
+                <circle cx="63" cy="49" r="14" fill="#f5f3ff" stroke="#ddd6fe" strokeWidth="2" />
+                <polygon points="45,58 55,58 50,67" fill="#f59e0b" stroke="#ffffff" strokeWidth="1.5" strokeLinejoin="round" />
+                <circle cx="25" cy="60" r="4" fill="#f472b6" opacity="0.55" />
+                <circle cx="75" cy="60" r="4" fill="#f472b6" opacity="0.55" />
+                {renderEyes('#3b0764', 49)}
+                {mood === 'speaking' && (
+                  <ellipse cx="50" cy="65" rx="4.5" ry="4" fill="#fb7185" className="mascot-talk" />
+                )}
+              </g>
+            )}
+
+            {mood === 'happy' && !spaceHelmet && (
+              <g>
+                <text x="4" y="24" fontSize="18">✨</text>
+                <text x="78" y="22" fontSize="16">⭐</text>
+              </g>
+            )}
+            {mood === 'thinking' && !spaceHelmet && (
+              <g>
+                <circle cx="84" cy="18" r="11" fill="#fbbf24" stroke="#ffffff" strokeWidth="2" />
+                <text x="84" y="23" fontSize="14" fontWeight="900" fill="#ffffff" textAnchor="middle">?</text>
+              </g>
+            )}
+            {mood === 'speaking' && !spaceHelmet && (
+              <g stroke="#38bdf8" strokeWidth="3" strokeLinecap="round" fill="none">
+                <path d="M 88 42 Q 95 50 88 58" className="animate-pulse" />
+                <path d="M 94 36 Q 103 50 94 64" className="animate-pulse" />
+              </g>
+            )}
+            {mood === 'encourage' && !spaceHelmet && (
+              <text x="77" y="24" fontSize="17">💡</text>
+            )}
+
+            {spaceHelmet && (
+              <g>
+                <circle cx="50" cy="52" r="45" fill="rgba(186, 230, 253, 0.16)" stroke="rgba(255,255,255,0.85)" strokeWidth="3.5" />
+                <path d="M 22 30 Q 32 16 50 14" stroke="rgba(255,255,255,0.75)" strokeWidth="4" strokeLinecap="round" fill="none" />
+                <circle cx="77" cy="24" r="3.5" fill="rgba(255,255,255,0.7)" />
+              </g>
+            )}
+          </svg>
+        </div>
+      );
+    }
+
     // --- DATA KURIKULUM & REKOMENDASI TOPIK ---
     const SUBJECT_CATALOG = [
       { name: 'Mengenal Angka & Berhitung', category: 'TK / PAUD', icon: '🔢', topics: ['Berhitung 1-10', 'Berhitung 11-20', 'Penjumlahan Sederhana', 'Pengurangan Gambar', 'Lebih Banyak / Sedikit'] },
@@ -157,7 +641,7 @@
       { name: 'PJOK', category: 'SD Umum', icon: '⚽', topics: ['Gerak Lokomotor', 'Permainan Bola Besar', 'Kebugaran Jasmani', 'Pola Hidup Sehat', 'Senam Lantai'] },
 
       { name: "Al Qur'an", category: 'Agama / PAI', icon: '🕌', topics: ['Surat-Surat Pendek (Juz 30)', 'Hukum Tajwid Dasar', 'Asbabun Nuzul', 'Kandungan Ayat Pilihan', 'Adab Membaca Al-Quran'] },
-      { name: "Baca Tulis Al-Qur'an (BTA)", category: 'Agama / PAI', icon: '✍️', topics: ['Huruf Hijaiyah', 'Harakat & Tanwin', 'Menyambung Huruf Hijaiyah', 'Mad Thabi\'i', 'Qalqalah & Gunnah'] },
+      { name: "Baca Tulis Al-Qur'an (BTA)", category: 'Agama / PAI', icon: '✍️', topics: ['Huruf Hijaiyah', 'Harakat & Tanwin', 'Menyambung Huruf Hijaiyah', "Mad Thabi'i", 'Qalqalah & Gunnah'] },
       { name: 'Aqidah', category: 'Agama / PAI', icon: '✨', topics: ['Rukun Iman', 'Asmaul Husna', 'Sifat Wajib Allah', 'Nama & Tugas Malaikat', 'Kitab-Kitab Allah', 'Akhlak Terpuji'] },
       { name: 'Fiqih', category: 'Agama / PAI', icon: '🤲', topics: ['Tata Cara Wudhu & Tayamum', 'Rukun & Syarat Shalat', 'Puasa Ramadhan', 'Zakat & Sedekah', 'Thaharah & Najis'] },
       { name: 'Sejarah Kebudayaan Islam (SKI)', category: 'Agama / PAI', icon: '📜', topics: ['Kisah Nabi Muhammad SAW', 'Kisah 25 Nabi & Rasul', 'Khulafaur Rasyidin', 'Hijrah ke Madinah', 'Wali Songo'] },
@@ -189,12 +673,43 @@
     const PRAISE_WORDS = ["Hebat Banget! 🌟", "Kamu Jenius! 🧠", "Luar Biasa! 🎉", "Tepat Sekali! 🏆", "Wah, Keren! ✨", "Pintar Sekali! 🏅"];
     const ENCOURAGE_WORDS = ["Hampir Benar! 😅", "Jangan Menyerah! 💪", "Tetap Semangat! ❤️", "Belajar Lagi Yuk! 💡", "Sedikit Lagi Tepat! 🎯"];
 
+    const LOADING_FUN_FACTS = [
+      "💡 Tips: Baca soal pelan-pelan biar makin teliti ya!",
+      "🌟 Tahukah kamu? Otak makin kuat setiap kali kita mencoba soal baru!",
+      "🚀 Kalau bingung, jangan ragu tekan tombol 'Butuh Petunjuk?' ya!",
+      "🤖 Setelah menjawab, kamu bisa ngobrol sama Guru AI untuk minta penjelasan!",
+      "🎯 Salah itu biasa, yang penting belajar dari pembahasannya!"
+    ];
+
+    const CONFETTI_COLORS = ['#fbbf24', '#34d399', '#38bdf8', '#f472b6', '#a78bfa', '#fb7185', '#facc15'];
+    const CONFETTI_SHAPES = ['⭐', '✨', '🎉', '●', '■', '▲'];
+
+    const STAR_FIELD = Array.from({ length: 34 }, (_, i) => ({
+      id: i,
+      left: `${(i * 29 + 7) % 96}%`,
+      top: `${(i * 19 + 5) % 94}%`,
+      size: i % 3 === 0 ? 4 : i % 2 === 0 ? 3 : 2,
+      dur: `${1.8 + (i % 5) * 0.5}s`,
+      delay: `${(i % 7) * 0.3}s`
+    }));
+
+    const RESULT_RAIN = Array.from({ length: 28 }, (_, i) => ({
+      id: i,
+      left: `${(i * 3.7) % 100}%`,
+      color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+      size: 7 + (i % 6),
+      dur: `${2.6 + (i % 5) * 0.45}s`,
+      delay: `${(i % 8) * 0.35}s`,
+      isCircle: i % 3 === 0
+    }));
+
     function App() {
       // --- STATE UTAMA ---
-      const [theme, setTheme] = useState(() => localStorage.getItem('kuis_theme') || 'light');
-      const [gameState, setGameState] = useState('config'); // config | loading | playing | result | error
+      const [theme, setTheme] = useState(() => safeGetStorage('kuis_theme', 'light'));
+      const [mascotId, setMascotId] = useState(() => safeGetStorage('kuis_mascot', 'robo'));
+      const [gameState, setGameState] = useState('config');
 
-      const [manualKey, setManualKey] = useState(() => localStorage.getItem('gemini_api_key') || "");
+      const [manualKey, setManualKey] = useState(() => safeGetStorage('gemini_api_key', ''));
 
       const [config, setConfig] = useState({
         grade: 'TK / PAUD',
@@ -203,13 +718,12 @@
         selectedTopics: [],
         level: 'Campuran',
         questionCount: 10,
-        voiceEnabled: true, // BISA DIATUR UNTUK SEMUA KELAS
+        voiceEnabled: true,
         voice: 'Kore',
         visualMode: true,
         specialNote: ""
       });
 
-      // State Filter Eksplorasi Materi
       const [subjectCategory, setSubjectCategory] = useState('TK / PAUD');
       const [subjectSearch, setSubjectSearch] = useState('');
       const [showAdvancedUpload, setShowAdvancedUpload] = useState(false);
@@ -221,8 +735,19 @@
       const [answers, setAnswers] = useState({});
       const [feedbackMessages, setFeedbackMessages] = useState({});
 
+      // State Animasi & Maskot Interaktif
+      const [streak, setStreak] = useState(0);
+      const [fxOverlay, setFxOverlay] = useState(null);
+      const [scoreBump, setScoreBump] = useState(false);
+      const [lastAnimatedIdx, setLastAnimatedIdx] = useState(null);
+      const [mascotCustomLine, setMascotCustomLine] = useState("");
+      const [mascotTapMood, setMascotTapMood] = useState(false);
+
+      // State Loading
       const [loadingText, setLoadingText] = useState("Menyiapkan misi belajarmu...");
+      const [funFactIdx, setFunFactIdx] = useState(0);
       const [countdown, setCountdown] = useState(25);
+      const [loadingProgress, setLoadingProgress] = useState(8);
       const [errorMessage, setErrorMessage] = useState("");
 
       // Audio & Hint
@@ -233,7 +758,7 @@
       const [hintAudioCache, setHintAudioCache] = useState({});
       const [showHint, setShowHint] = useState(false);
 
-      // Modal Peta Soal, Chat AI, API Key
+      // Modal
       const [isMapOpen, setIsMapOpen] = useState(false);
       const [isChatOpen, setIsChatOpen] = useState(false);
       const [chatTargetQuestion, setChatTargetQuestion] = useState(null);
@@ -243,14 +768,17 @@
 
       const [isKeyModalOpen, setIsKeyModalOpen] = useState(false);
       const [tempKeyInput, setTempKeyInput] = useState("");
+      const [resultFilter, setResultFilter] = useState('all');
 
-      // Filter Review Hasil
-      const [resultFilter, setResultFilter] = useState('all'); // all | wrong | correct
-
-      const audioRef = useRef(new Audio());
+      const audioRef = useRef(null);
+      if (!audioRef.current) {
+        audioRef.current = new Audio();
+      }
       const abortControllerRef = useRef(null);
       const fileInputRef = useRef(null);
       const chatEndRef = useRef(null);
+      const fxTimerRef = useRef(null);
+      const mascotTapTimerRef = useRef(null);
 
       // --- VARIABEL DERIVAT ---
       const isDark = theme === 'dark';
@@ -263,6 +791,7 @@
 
       const activeKey = manualKey.trim() !== "" ? manualKey.trim() : apiKey;
       const currentQ = questions.length > 0 ? questions[currentQuestionIndex] : null;
+      const activeMascot = useMemo(() => MASCOTS.find(m => m.id === mascotId) || MASCOTS[0], [mascotId]);
 
       const isAnswered = answers[currentQuestionIndex] !== undefined;
       const selectedOption = isAnswered ? answers[currentQuestionIndex] : null;
@@ -297,35 +826,83 @@
         'Sulit': isDark ? 'bg-rose-900/50 text-rose-300 border-rose-700/50' : 'bg-rose-100 text-rose-700 border-rose-200'
       };
 
+      // Mood & Ucapan Maskot Otomatis Saat Bermain
+      const playingMascotMood = useMemo(() => {
+        if (isSpeaking) return 'speaking';
+        if (isAnswered) return isCorrectAnswer ? 'happy' : 'encourage';
+        if (showHint) return 'thinking';
+        if (mascotTapMood) return 'happy';
+        return 'idle';
+      }, [isSpeaking, isAnswered, isCorrectAnswer, showHint, mascotTapMood]);
+
+      const playingMascotBubble = useMemo(() => {
+        if (mascotCustomLine) return mascotCustomLine;
+        if (isSpeaking) return `Dengarkan baik-baik ya, ${activeMascot.name} sedang membacakan soal... 🎧`;
+        if (isAnswered) {
+          if (isCorrectAnswer) {
+            return streak >= 2
+              ? `Wihii! ${streak}x benar beruntun! Kamu keren banget! 🔥🎉`
+              : `Yey! Jawabanmu tepat sekali! Lanjut yuk! 🌟`;
+          }
+          return `Nggak apa-apa ya! Yuk baca pembahasannya biar makin paham 💡`;
+        }
+        if (showHint) return `Nah, coba perhatikan petunjuknya pelan-pelan ya! 🤔`;
+        return `Soal nomor ${currentQuestionIndex + 1} siap! Ketuk aku kalau butuh semangat! ✨`;
+      }, [mascotCustomLine, isSpeaking, isAnswered, isCorrectAnswer, streak, showHint, currentQuestionIndex, activeMascot.name]);
+
       // --- EFFECTS ---
       useEffect(() => {
-        localStorage.setItem('kuis_theme', theme);
-        if (theme === 'dark') document.body.classList.add('bg-slate-950');
-        else document.body.classList.remove('bg-slate-950');
+        safeSetStorage('kuis_theme', theme);
+        if (theme === 'dark') {
+          document.documentElement.classList.add('dark');
+          document.body.classList.add('bg-slate-950');
+        } else {
+          document.documentElement.classList.remove('dark');
+          document.body.classList.remove('bg-slate-950');
+        }
       }, [theme]);
+
+      useEffect(() => {
+        safeSetStorage('kuis_mascot', mascotId);
+      }, [mascotId]);
 
       useEffect(() => {
         if (gameState === 'loading') {
           setCountdown(25);
+          setLoadingProgress(10);
+          setFunFactIdx(Math.floor(Math.random() * LOADING_FUN_FACTS.length));
+
           const timerInterval = setInterval(() => {
             setCountdown(prev => (prev <= 1 ? 1 : prev - 1));
+            setLoadingProgress(prev => (prev >= 93 ? 93 : prev + 3.5));
           }, 1000);
+
           const texts = [
-            "Memanggil roket pintar...",
-            uploadedFiles.length > 0 ? "Membaca file & foto materimu..." : `Menyiapkan materi ${config.subject}...`,
-            config.selectedTopics.length > 0 ? `Fokus topik: ${config.selectedTopics[0]}...` : "Meracik soal-soal seru...",
+            `${activeMascot.name} menyalakan mesin roket AI...`,
+            uploadedFiles.length > 0 ? "Memindai foto & PDF materimu..." : `Mengambil materi ${config.subject}...`,
+            config.selectedTopics.length > 0 ? `Fokus topik: ${config.selectedTopics[0]}...` : "Meracik soal seru & menantang...",
             "Mengacak posisi pilihan jawaban...",
-            config.voiceEnabled ? "Menyiapkan asisten suara AI..." : "Menyusun lembar kuis...",
-            "Hampir siap, meluncur! 🚀"
+            config.voiceEnabled ? "Menyiapkan studio suara AI..." : "Memeriksa kunci jawaban...",
+            "Sedikit lagi meluncur! 🚀"
           ];
           let i = 0;
+          setLoadingText(texts[0]);
           const textInterval = setInterval(() => {
             i = (i + 1) % texts.length;
             setLoadingText(texts[i]);
-          }, 2800);
-          return () => { clearInterval(timerInterval); clearInterval(textInterval); };
+          }, 2600);
+
+          const factInterval = setInterval(() => {
+            setFunFactIdx(prev => (prev + 1) % LOADING_FUN_FACTS.length);
+          }, 4200);
+
+          return () => {
+            clearInterval(timerInterval);
+            clearInterval(textInterval);
+            clearInterval(factInterval);
+          };
         }
-      }, [gameState, uploadedFiles.length, config.subject, config.selectedTopics, config.voiceEnabled]);
+      }, [gameState, uploadedFiles.length, config.subject, config.selectedTopics, config.voiceEnabled, activeMascot.name]);
 
       useEffect(() => {
         if (isChatOpen && chatEndRef.current) {
@@ -335,14 +912,87 @@
 
       useEffect(() => {
         stopSpeaking();
+        setMascotCustomLine("");
       }, [currentQuestionIndex, gameState, config.voice, config.voiceEnabled, isChatOpen]);
 
       useEffect(() => {
         const audioEl = audioRef.current;
+        if (!audioEl) return;
         const handleEnded = () => setIsSpeaking(false);
         audioEl.addEventListener('ended', handleEnded);
         return () => audioEl.removeEventListener('ended', handleEnded);
       }, []);
+
+      // --- INTERAKSI KETUK MASKOT ---
+      const handleTapMascot = () => {
+        if (mascotTapTimerRef.current) clearTimeout(mascotTapTimerRef.current);
+        const lines = activeMascot.tapLines;
+        const randomLine = lines[Math.floor(Math.random() * lines.length)];
+        setMascotCustomLine(randomLine);
+        setMascotTapMood(true);
+        mascotTapTimerRef.current = setTimeout(() => {
+          setMascotTapMood(false);
+          setMascotCustomLine("");
+        }, 2800);
+      };
+
+      // --- TRIGGER EFEK ANIMASI JAWABAN ---
+      const triggerAnswerFx = (isCorrect, nextStreak) => {
+        if (fxTimerRef.current) clearTimeout(fxTimerRef.current);
+
+        try {
+          if (navigator.vibrate) {
+            navigator.vibrate(isCorrect ? [40, 30, 60] : [80]);
+          }
+        } catch (e) {}
+
+        const particles = isCorrect
+          ? Array.from({ length: 34 }, (_, i) => {
+              const angle = (Math.PI * 2 * i) / 34 + (Math.random() * 0.25 - 0.125);
+              const dist = 90 + Math.random() * 145;
+              return {
+                id: i,
+                tx: `${Math.round(Math.cos(angle) * dist)}px`,
+                ty: `${Math.round(Math.sin(angle) * dist - 50)}px`,
+                rot: `${Math.round((Math.random() - 0.5) * 720)}deg`,
+                color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+                shape: CONFETTI_SHAPES[i % CONFETTI_SHAPES.length],
+                size: 12 + Math.round(Math.random() * 12),
+                dur: `${0.9 + Math.random() * 0.55}s`
+              };
+            })
+          : Array.from({ length: 10 }, (_, i) => {
+              const angle = -Math.PI + (Math.PI * (i + 0.5)) / 10;
+              const dist = 65 + Math.random() * 55;
+              return {
+                id: i,
+                tx: `${Math.round(Math.cos(angle) * dist)}px`,
+                ty: `${Math.round(Math.sin(angle) * dist - 20)}px`,
+                rot: `${Math.round((Math.random() - 0.5) * 180)}deg`,
+                color: '#fb923c',
+                shape: i % 2 === 0 ? '💡' : '💪',
+                size: 16 + Math.round(Math.random() * 6),
+                dur: `${0.85 + Math.random() * 0.3}s`
+              };
+            });
+
+        setFxOverlay({
+          id: Date.now(),
+          type: isCorrect ? 'correct' : 'wrong',
+          label: isCorrect ? '+1 ⭐ BENAR!' : 'Ups, Hampir! 💪',
+          subLabel: isCorrect && nextStreak >= 2 ? `🔥 ${nextStreak}x Beruntun!` : (isCorrect ? `${activeMascot.name} bangga padamu!` : 'Yuk cek pembahasannya!'),
+          particles
+        });
+
+        if (isCorrect) {
+          setScoreBump(true);
+          setTimeout(() => setScoreBump(false), 600);
+        }
+
+        fxTimerRef.current = setTimeout(() => {
+          setFxOverlay(null);
+        }, 1550);
+      };
 
       // --- HANDLERS ---
       const toggleTheme = () => setTheme(prev => prev === 'light' ? 'dark' : 'light');
@@ -365,26 +1015,24 @@
       };
 
       const handleSelectSubject = (subjName) => {
-        setConfig(prev => ({
-          ...prev,
-          subject: subjName,
-          selectedTopics: []
-        }));
+        setConfig(prev => ({ ...prev, subject: subjName, selectedTopics: [] }));
       };
 
       const toggleTopic = (topic) => {
         setConfig(prev => {
           const exists = prev.selectedTopics.includes(topic);
-          const next = exists
-            ? prev.selectedTopics.filter(t => t !== topic)
-            : [...prev.selectedTopics, topic];
+          const next = exists ? prev.selectedTopics.filter(t => t !== topic) : [...prev.selectedTopics, topic];
           return { ...prev, selectedTopics: next };
         });
       };
 
       const clearAudioCaches = () => {
-        Object.values(audioCache).forEach(url => URL.revokeObjectURL(url));
-        Object.values(hintAudioCache).forEach(url => URL.revokeObjectURL(url));
+        Object.values(audioCache).forEach(url => {
+          try { URL.revokeObjectURL(url); } catch (e) {}
+        });
+        Object.values(hintAudioCache).forEach(url => {
+          try { URL.revokeObjectURL(url); } catch (e) {}
+        });
         setAudioCache({});
         setHintAudioCache({});
       };
@@ -396,6 +1044,9 @@
         setCurrentQuestionIndex(0);
         setAnswers({});
         setFeedbackMessages({});
+        setStreak(0);
+        setFxOverlay(null);
+        setLastAnimatedIdx(null);
         setIsChatOpen(false);
         setIsMapOpen(false);
         setChatMessages([]);
@@ -405,8 +1056,12 @@
       };
 
       const stopSpeaking = () => {
-        audioRef.current.pause();
-        audioRef.current.currentTime = 0;
+        try {
+          if (audioRef.current) {
+            audioRef.current.pause();
+            audioRef.current.currentTime = 0;
+          }
+        } catch (e) {}
         if (window.speechSynthesis) window.speechSynthesis.cancel();
         setIsSpeaking(false);
         setIsHintAudioLoading(false);
@@ -428,10 +1083,10 @@
           return (
             <span key={index}>
               {part.split('\n').map((item, i, arr) => (
-                <React.Fragment key={i}>
+                <span key={i}>
                   {item}
                   {i !== arr.length - 1 && <br />}
-                </React.Fragment>
+                </span>
               ))}
             </span>
           );
@@ -551,7 +1206,7 @@
         } catch (err) {
           setIsTtsLoading(false);
           if (err.name === 'AbortError') return;
-          if (err.message.includes("429")) {
+          if (err.message && err.message.includes("429")) {
             alert("Kuota suara Gemini sedang penuh (batas per menit). Tunggu sebentar atau ganti ke 'Suara HP (Hemat Kuota)' ya Bolo!");
           } else {
             fallbackTTS();
@@ -583,7 +1238,7 @@
           audioRef.current.src = audioUrl;
           audioRef.current.play().then(() => setIsSpeaking(true)).catch(() => fallbackTTS(hintText));
         } catch (err) {
-          if (err.message.includes("429")) {
+          if (err.message && err.message.includes("429")) {
             alert("Kuota suara Gemini sedang penuh. Dialihkan ke Suara HP.");
           }
           fallbackTTS(hintText);
@@ -592,38 +1247,45 @@
         }
       };
 
-      const playSoundEffect = (isCorrect) => {
+      // --- EFEK SUARA INTERAKTIF ---
+      const playSoundEffect = (isCorrect, nextStreak = 1) => {
         try {
           const AudioContext = window.AudioContext || window.webkitAudioContext;
           const ctx = new AudioContext();
           if (isCorrect) {
-            [523.25, 659.25, 783.99, 1046.50].forEach((freq, i) => {
+            const notes = nextStreak >= 3
+              ? [523.25, 659.25, 783.99, 1046.50, 1318.51]
+              : [523.25, 659.25, 783.99, 1046.50];
+            notes.forEach((freq, i) => {
+              const osc = ctx.createOscillator();
+              const gain = ctx.createGain();
+              osc.connect(gain);
+              gain.connect(ctx.destination);
+              osc.type = 'triangle';
+              osc.frequency.value = freq;
+              const startTime = ctx.currentTime + (i * 0.075);
+              gain.gain.setValueAtTime(0, startTime);
+              gain.gain.linearRampToValueAtTime(0.13, startTime + 0.02);
+              gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.22);
+              osc.start(startTime);
+              osc.stop(startTime + 0.22);
+            });
+          } else {
+            [320, 230].forEach((freq, i) => {
               const osc = ctx.createOscillator();
               const gain = ctx.createGain();
               osc.connect(gain);
               gain.connect(ctx.destination);
               osc.type = 'sine';
-              osc.frequency.value = freq;
-              const startTime = ctx.currentTime + (i * 0.08);
+              const startTime = ctx.currentTime + (i * 0.13);
+              osc.frequency.setValueAtTime(freq, startTime);
+              osc.frequency.exponentialRampToValueAtTime(freq * 0.72, startTime + 0.18);
               gain.gain.setValueAtTime(0, startTime);
-              gain.gain.linearRampToValueAtTime(0.1, startTime + 0.02);
-              gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.14);
+              gain.gain.linearRampToValueAtTime(0.11, startTime + 0.02);
+              gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.2);
               osc.start(startTime);
-              osc.stop(startTime + 0.14);
+              osc.stop(startTime + 0.2);
             });
-          } else {
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            osc.connect(gain);
-            gain.connect(ctx.destination);
-            osc.type = 'triangle';
-            osc.frequency.setValueAtTime(280, ctx.currentTime);
-            osc.frequency.exponentialRampToValueAtTime(140, ctx.currentTime + 0.35);
-            gain.gain.setValueAtTime(0, ctx.currentTime);
-            gain.gain.linearRampToValueAtTime(0.1, ctx.currentTime + 0.04);
-            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
-            osc.start(ctx.currentTime);
-            osc.stop(ctx.currentTime + 0.35);
           }
         } catch (e) {}
       };
@@ -675,6 +1337,10 @@
         setShowHint(false);
         setAnswers({});
         setFeedbackMessages({});
+        setStreak(0);
+        setFxOverlay(null);
+        setLastAnimatedIdx(null);
+        setMascotCustomLine("");
         setResultFilter('all');
         clearAudioCaches();
 
@@ -805,7 +1471,6 @@
             throw new Error("Daftar soal kosong.");
           }
 
-          // Acak posisi pilihan jawaban agar tidak monoton
           parsedData.questions.forEach(q => {
             if (q.options && q.options.length > 0 && typeof q.correctAnswerIndex === 'number') {
               const correctText = q.options[q.correctAnswerIndex];
@@ -817,6 +1482,7 @@
             }
           });
 
+          setLoadingProgress(100);
           setQuestions(parsedData.questions);
           setCurrentQuestionIndex(0);
           setGameState('playing');
@@ -830,8 +1496,14 @@
       const handleOptionClick = (index) => {
         if (isAnswered || !currentQ) return;
         stopSpeaking();
+        setMascotCustomLine("");
         const isCorrect = index === currentQ.correctAnswerIndex;
-        playSoundEffect(isCorrect);
+        const nextStreak = isCorrect ? streak + 1 : 0;
+
+        setStreak(nextStreak);
+        setLastAnimatedIdx(currentQuestionIndex);
+        playSoundEffect(isCorrect, nextStreak);
+        triggerAnswerFx(isCorrect, nextStreak);
 
         const feedbackWord = isCorrect
           ? PRAISE_WORDS[Math.floor(Math.random() * PRAISE_WORDS.length)]
@@ -853,6 +1525,7 @@
           goToQuestion(currentQuestionIndex + 1);
         } else {
           stopSpeaking();
+          setFxOverlay(null);
           setGameState('result');
         }
       };
@@ -871,6 +1544,9 @@
         setQuestions(wrongOnly);
         setAnswers({});
         setFeedbackMessages({});
+        setStreak(0);
+        setFxOverlay(null);
+        setLastAnimatedIdx(null);
         setCurrentQuestionIndex(0);
         setShowHint(false);
         setGameState('playing');
@@ -909,7 +1585,7 @@
         const payload = {
           contents: [{ parts: [{ text: promptText }] }],
           systemInstruction: {
-            parts: [{ text: `Kamu adalah guru ${tingkatSekolahStr} Indonesia yang sabar, penyayang, dan ceria.` }]
+            parts: [{ text: `Kamu adalah ${activeMascot.name} (${activeMascot.title}), teman belajar sekaligus guru ${tingkatSekolahStr} Indonesia yang sabar, penyayang, dan ceria.` }]
           }
         };
 
@@ -935,8 +1611,8 @@
         }
       };
 
-      // --- KOMPONEN HEADER TOP BAR ---
-      const TopBar = () => (
+      // --- RENDER HEADER TOP BAR ---
+      const renderTopBar = () => (
         <div className="w-full max-w-4xl mx-auto flex items-center justify-between gap-2 mb-4">
           <div className="flex items-center gap-2.5">
             {gameState !== 'config' ? (
@@ -961,7 +1637,6 @@
           </div>
 
           <div className="flex items-center gap-2">
-            {/* Tombol Cepat Toggle Suara saat bermain */}
             {gameState === 'playing' && (
               <button
                 onClick={() => setConfig(prev => ({ ...prev, voiceEnabled: !prev.voiceEnabled }))}
@@ -977,7 +1652,6 @@
               </button>
             )}
 
-            {/* Tombol API Key */}
             {gameState === 'config' && (
               <button
                 onClick={() => { setTempKeyInput(manualKey); setIsKeyModalOpen(true); }}
@@ -992,7 +1666,6 @@
               </button>
             )}
 
-            {/* Tombol Tema */}
             <button
               onClick={toggleTheme}
               className={`w-10 h-10 flex items-center justify-center rounded-xl border shadow-sm active:scale-95 transition-all ${isDark ? 'bg-slate-800 border-slate-700 text-amber-400' : 'bg-white border-slate-200 text-amber-500'}`}
@@ -1004,15 +1677,156 @@
         </div>
       );
 
+      // --- MODAL CHAT BERSAMA MASKOT / GURU AI ---
+      const renderChatModal = () => (
+        <div className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm sm:p-4">
+          <div className={`modal-slide-up w-full sm:max-w-lg h-[85vh] sm:h-[80vh] flex flex-col rounded-t-3xl sm:rounded-3xl shadow-2xl border overflow-hidden ${cardBg}`}>
+            <div className={`p-4 flex items-center justify-between border-b ${isDark ? 'border-slate-800' : 'border-slate-100'}`}>
+              <div className="flex items-center gap-3">
+                <div className={`w-11 h-11 rounded-2xl bg-gradient-to-br ${activeMascot.colorClass} p-1 flex items-center justify-center shadow-sm`}>
+                  {renderMascot({ id: activeMascot.id, mood: isChatLoading ? 'thinking' : 'happy', size: 38 })}
+                </div>
+                <div>
+                  <h3 className={`font-black text-base leading-tight ${textMain}`}>Tanya {activeMascot.name} ✨</h3>
+                  <p className={`text-[11px] font-semibold ${textSub}`}>Guru AI • Siap jelaskan dengan mudah</p>
+                </div>
+              </div>
+              <button onClick={() => setIsChatOpen(false)} className={`w-8 h-8 rounded-full flex items-center justify-center ${subCardBg} ${textMain}`}>
+                <i className="fas fa-times"></i>
+              </button>
+            </div>
+
+            <div className={`flex-1 overflow-y-auto p-4 space-y-3 ${isDark ? 'bg-slate-950/60' : 'bg-slate-50'}`}>
+              <div className="flex items-end gap-2">
+                <div className="shrink-0">
+                  {renderMascot({ id: activeMascot.id, mood: 'idle', size: 32 })}
+                </div>
+                <div className={`px-4 py-3 rounded-2xl rounded-bl-none max-w-[85%] text-xs md:text-sm shadow-sm ${isDark ? 'bg-slate-800 text-slate-200' : 'bg-white text-slate-700 border border-slate-100'}`}>
+                  Halo! Aku {activeMascot.name}. Mau tanya bagian mana yang masih bingung dari soal ini? Ketuk tombol cepat di bawah juga boleh ya 😊
+                </div>
+              </div>
+
+              {chatMessages.length === 0 && (
+                <div className="flex flex-wrap gap-1.5 pl-10">
+                  {[
+                    "Jelaskan lebih sederhana dong!",
+                    "Kasih contoh lain yang mirip",
+                    "Kenapa jawabannya itu?"
+                  ].map(quickQ => (
+                    <button
+                      key={quickQ}
+                      onClick={() => handleAskAI(quickQ)}
+                      className={`px-3 py-1.5 rounded-full text-xs font-bold border active:scale-95 transition-all ${isDark ? 'bg-indigo-900/40 border-indigo-700 text-indigo-300' : 'bg-indigo-50 border-indigo-200 text-indigo-700'}`}
+                    >
+                      {quickQ}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {chatMessages.map((msg, idx) => (
+                <div key={idx} className={`flex items-end gap-2 ${msg.role === 'user' ? 'justify-end' : ''}`}>
+                  {msg.role === 'model' && (
+                    <div className="shrink-0">
+                      {renderMascot({ id: activeMascot.id, mood: 'idle', size: 32 })}
+                    </div>
+                  )}
+                  <div className={`px-4 py-3 rounded-2xl max-w-[85%] text-xs md:text-sm shadow-sm leading-relaxed ${
+                    msg.role === 'user'
+                      ? 'bg-indigo-600 text-white rounded-br-none'
+                      : (isDark ? 'bg-slate-800 text-slate-200 rounded-bl-none' : 'bg-white text-slate-700 border border-slate-100 rounded-bl-none')
+                  }`}>
+                    {formatText(msg.text)}
+                  </div>
+                </div>
+              ))}
+
+              {isChatLoading && (
+                <div className="flex items-end gap-2">
+                  <div className="shrink-0">
+                    {renderMascot({ id: activeMascot.id, mood: 'thinking', size: 32 })}
+                  </div>
+                  <div className={`px-4 py-3 rounded-2xl rounded-bl-none text-xs font-semibold ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-white border border-slate-100 text-slate-600'}`}>
+                    <i className="fas fa-spinner fa-spin mr-2 text-indigo-500"></i> {activeMascot.name} sedang mengetik...
+                  </div>
+                </div>
+              )}
+              <div ref={chatEndRef} />
+            </div>
+
+            <div className={`p-3 border-t ${isDark ? 'border-slate-800' : 'border-slate-100'}`}>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={chatInput}
+                  onChange={e => setChatInput(e.target.value)}
+                  onKeyDown={e => e.key === 'Enter' && handleAskAI()}
+                  placeholder={`Tanya ke ${activeMascot.name}...`}
+                  disabled={isChatLoading}
+                  className={`flex-1 px-4 py-2.5 rounded-xl border text-sm outline-none focus:ring-2 focus:ring-indigo-400 ${inputBg}`}
+                />
+                <button
+                  onClick={() => handleAskAI()}
+                  disabled={isChatLoading || !chatInput.trim()}
+                  className={`px-4 py-2.5 rounded-xl font-extrabold text-sm transition-all ${!chatInput.trim() || isChatLoading ? 'bg-slate-300 text-slate-500' : 'bg-indigo-600 text-white active:scale-95'}`}
+                >
+                  <i className="fas fa-paper-plane"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+
       // ==========================================
-      // 1. HALAMAN KONFIGURASI & EKSPLORASI MATERI
+      // 1. HALAMAN KONFIGURASI & PILIH MASKOT
       // ==========================================
       if (gameState === 'config') {
         return (
           <div className={`min-h-screen ${bgMain} px-3 pt-4 pb-28 md:p-6 transition-colors duration-300`}>
-            <TopBar/>
+            {renderTopBar()}
 
             <div className="w-full max-w-4xl mx-auto space-y-4">
+
+              {/* KARTU PILIH MASKOT TEMAN BELAJAR */}
+              <div className={`${cardBg} border rounded-3xl p-4 md:p-5 shadow-sm overflow-hidden relative`}>
+                <div className="flex items-center gap-3.5 mb-3.5">
+                  <div className={`w-16 h-16 rounded-2xl bg-gradient-to-br ${activeMascot.colorClass} p-1.5 flex items-center justify-center shadow-md shrink-0`}>
+                    {renderMascot({ id: activeMascot.id, mood: 'happy', size: 56 })}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <span className={`text-[11px] font-extrabold uppercase tracking-wider ${isDark ? 'text-indigo-400' : 'text-indigo-600'}`}>
+                      Teman Belajarmu: {activeMascot.name} ({activeMascot.title})
+                    </span>
+                    <div className={`mt-1 px-3 py-2 rounded-2xl rounded-tl-none text-xs font-bold leading-snug border ${subCardBg} ${textMain}`}>
+                      {activeMascot.greeting}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Picker 4 Maskot */}
+                <div className="grid grid-cols-4 gap-2">
+                  {MASCOTS.map(m => {
+                    const selected = mascotId === m.id;
+                    return (
+                      <button
+                        key={m.id}
+                        onClick={() => setMascotId(m.id)}
+                        className={`p-2 rounded-2xl border-2 flex flex-col items-center gap-1 transition-all active:scale-95 ${
+                          selected
+                            ? (isDark ? 'bg-indigo-900/50 border-indigo-400 shadow-md' : 'bg-indigo-50 border-indigo-500 shadow-sm')
+                            : (isDark ? 'bg-slate-800/60 border-slate-700 opacity-75 hover:opacity-100' : 'bg-slate-50 border-slate-200 opacity-80 hover:opacity-100')
+                        }`}
+                      >
+                        {renderMascot({ id: m.id, mood: selected ? 'happy' : 'idle', size: 42 })}
+                        <span className={`text-[11px] font-extrabold ${selected ? (isDark ? 'text-white' : 'text-indigo-700') : textSub}`}>
+                          {m.name}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
               {/* STEP 1: PILIH JENJANG / KELAS */}
               <div className={`${cardBg} border rounded-3xl p-4 md:p-5 shadow-sm`}>
@@ -1052,7 +1866,6 @@
                     <span className="w-5 h-5 rounded-full bg-indigo-500 text-white flex items-center justify-center text-[10px]">2</span>
                     Eksplorasi Mata Pelajaran & Materi
                   </span>
-                  {/* Kotak Pencarian Cepat */}
                   <div className="relative w-full sm:w-56">
                     <i className="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400"></i>
                     <input
@@ -1073,7 +1886,6 @@
                   </div>
                 </div>
 
-                {/* Filter Tab Kategori */}
                 <div className="flex gap-1.5 overflow-x-auto no-scrollbar mb-3 pb-0.5">
                   {CATEGORIES.map(cat => (
                     <button
@@ -1090,7 +1902,6 @@
                   ))}
                 </div>
 
-                {/* Grid Mata Pelajaran */}
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 max-h-52 overflow-y-auto pr-1">
                   {filteredSubjects.map(subj => {
                     const active = config.subject === subj.name;
@@ -1114,7 +1925,6 @@
                   )}
                 </div>
 
-                {/* Chip Rekomendasi Bab / Topik Dinamis */}
                 <div className={`mt-4 p-3.5 rounded-2xl border ${subCardBg}`}>
                   <div className="flex items-center justify-between mb-2">
                     <span className={`text-xs font-extrabold flex items-center gap-1.5 ${textMain}`}>
@@ -1131,7 +1941,7 @@
                     )}
                   </div>
                   <p className={`text-[11px] mb-2.5 ${textSub}`}>
-                    Ketuk topik di bawah jika ingin fokus ke materi tertentu (boleh pilih lebih dari satu, atau kosongkan untuk materi umum):
+                    Ketuk topik di bawah jika ingin fokus ke materi tertentu (boleh pilih lebih dari satu):
                   </p>
                   <div className="flex flex-wrap gap-1.5">
                     {activeSubjectObj.topics.map(topic => {
@@ -1155,7 +1965,7 @@
                 </div>
               </div>
 
-              {/* STEP 3: PENGATURAN KUIS & FITUR SUARA (SEMUA KELAS) */}
+              {/* STEP 3: PENGATURAN KUIS & FITUR SUARA */}
               <div className={`${cardBg} border rounded-3xl p-4 md:p-5 shadow-sm space-y-4`}>
                 <span className={`text-xs font-extrabold uppercase tracking-wider flex items-center gap-2 ${isDark ? 'text-indigo-400' : 'text-indigo-600'}`}>
                   <span className="w-5 h-5 rounded-full bg-indigo-500 text-white flex items-center justify-center text-[10px]">3</span>
@@ -1189,7 +1999,7 @@
                     <label className={`block text-xs font-bold mb-1.5 ${textSub}`}>Jumlah Soal</label>
                     <select
                       value={config.questionCount}
-                      onChange={e => setConfig({ ...config, questionCount: parseInt(e.target.value) })}
+                      onChange={e => setConfig({ ...config, questionCount: parseInt(e.target.value, 10) })}
                       className={`w-full p-2.5 rounded-xl border text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-400 ${inputBg}`}
                     >
                       {QUESTION_COUNTS.map(c => <option key={c} value={c}>{c} Soal</option>)}
@@ -1197,9 +2007,7 @@
                   </div>
                 </div>
 
-                {/* SAKELAR SUARA (TERBUKA UNTUK SEMUA KELAS) & MODE VISUAL */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  {/* Toggle Fitur Bacakan Soal */}
                   <div className={`p-3.5 rounded-2xl border-2 transition-all ${config.voiceEnabled ? (isDark ? 'bg-sky-900/25 border-sky-500/70' : 'bg-sky-50/80 border-sky-300') : subCardBg}`}>
                     <div
                       onClick={() => setConfig({ ...config, voiceEnabled: !config.voiceEnabled })}
@@ -1214,7 +2022,6 @@
                           <p className={`text-[11px] ${textSub}`}>Tersedia untuk semua kelas (TK - 6)</p>
                         </div>
                       </div>
-                      {/* Switch UI */}
                       <div className={`w-12 h-6 rounded-full p-0.5 transition-colors shrink-0 ${config.voiceEnabled ? 'bg-sky-500' : (isDark ? 'bg-slate-600' : 'bg-slate-300')}`}>
                         <div className={`w-5 h-5 rounded-full bg-white shadow-sm transform transition-transform ${config.voiceEnabled ? 'translate-x-6' : 'translate-x-0'}`}></div>
                       </div>
@@ -1234,7 +2041,6 @@
                     )}
                   </div>
 
-                  {/* Toggle Mode Visual Emoji */}
                   <div
                     onClick={() => setConfig({ ...config, visualMode: !config.visualMode })}
                     className={`p-3.5 rounded-2xl border-2 cursor-pointer transition-all flex items-center justify-between self-start ${config.visualMode ? (isDark ? 'bg-emerald-900/25 border-emerald-500/70' : 'bg-emerald-50/80 border-emerald-300') : subCardBg}`}
@@ -1255,7 +2061,7 @@
                 </div>
               </div>
 
-              {/* STEP 4: UPLOAD MATERI & PESAN KHUSUS (BISA DILIPAT AGAR RINGKAS DI HP) */}
+              {/* STEP 4: UPLOAD MATERI & PESAN KHUSUS */}
               <div className={`${cardBg} border rounded-3xl overflow-hidden shadow-sm`}>
                 <button
                   onClick={() => setShowAdvancedUpload(!showAdvancedUpload)}
@@ -1323,23 +2129,25 @@
               </div>
             </div>
 
-            {/* FLOATING BOTTOM START BAR (NYAMAN DI JEMPOL HP) */}
+            {/* FLOATING BOTTOM START BAR */}
             <div className={`fixed bottom-0 left-0 right-0 z-40 p-3 backdrop-blur-xl border-t ${isDark ? 'bg-slate-950/90 border-slate-800' : 'bg-white/90 border-slate-200'}`}>
               <div className="max-w-4xl mx-auto flex items-center justify-between gap-3">
-                <div className="hidden sm:block">
-                  <p className={`text-xs font-extrabold ${textMain}`}>
-                    {config.grade === 'TK / PAUD' ? 'TK / PAUD' : `Kelas ${config.grade}`} • {config.subject}
-                  </p>
-                  <p className={`text-[11px] font-semibold ${textSub}`}>
-                    {config.questionCount} Soal • {config.voiceEnabled ? '🔊 Suara Aktif' : '🔇 Tanpa Suara'}
-                    {config.selectedTopics.length > 0 ? ` • ${config.selectedTopics.length} Topik` : ''}
-                  </p>
+                <div className="hidden sm:flex items-center gap-2.5">
+                  {renderMascot({ id: activeMascot.id, mood: 'idle', size: 38 })}
+                  <div>
+                    <p className={`text-xs font-extrabold ${textMain}`}>
+                      {config.grade === 'TK / PAUD' ? 'TK / PAUD' : `Kelas ${config.grade}`} • {config.subject}
+                    </p>
+                    <p className={`text-[11px] font-semibold ${textSub}`}>
+                      Bareng {activeMascot.name} • {config.questionCount} Soal • {config.voiceEnabled ? '🔊 Suara ON' : '🔇 Tanpa Suara'}
+                    </p>
+                  </div>
                 </div>
                 <button
                   onClick={fetchQuestions}
                   className="w-full sm:w-auto sm:px-8 bg-gradient-to-r from-indigo-600 to-emerald-500 hover:from-indigo-500 hover:to-emerald-400 text-white font-black text-base py-3.5 px-6 rounded-2xl shadow-lg shadow-indigo-500/25 active:scale-[0.98] transition-all flex items-center justify-center gap-2"
                 >
-                  <span>Mulai Kuis ({config.questionCount} Soal)</span>
+                  <span>Mulai Bareng {activeMascot.name} ({config.questionCount} Soal)</span>
                   <i className="fas fa-rocket"></i>
                 </button>
               </div>
@@ -1365,13 +2173,13 @@
                   />
                   <div className="flex gap-2">
                     <button
-                      onClick={() => { localStorage.removeItem('gemini_api_key'); setManualKey(""); setTempKeyInput(""); setIsKeyModalOpen(false); }}
+                      onClick={() => { safeRemoveStorage('gemini_api_key'); setManualKey(""); setTempKeyInput(""); setIsKeyModalOpen(false); }}
                       className={`flex-1 py-2.5 text-xs font-bold rounded-xl ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-600'}`}
                     >
                       Hapus
                     </button>
                     <button
-                      onClick={() => { setManualKey(tempKeyInput); localStorage.setItem('gemini_api_key', tempKeyInput); setIsKeyModalOpen(false); }}
+                      onClick={() => { setManualKey(tempKeyInput); safeSetStorage('gemini_api_key', tempKeyInput); setIsKeyModalOpen(false); }}
                       className="flex-[2] py-2.5 text-xs font-extrabold rounded-xl bg-indigo-600 text-white shadow-md"
                     >
                       Simpan Kunci
@@ -1385,30 +2193,78 @@
       }
 
       // ==========================================
-      // 2. HALAMAN LOADING
+      // 2. HALAMAN LOADING (MASKOT ASTRONOT & GALAKSI)
       // ==========================================
       if (gameState === 'loading') {
         return (
-          <div className={`min-h-screen flex flex-col items-center justify-center p-4 overflow-hidden relative ${isDark ? 'bg-slate-950 text-white' : 'bg-indigo-600 text-white'}`}>
-            <div className="rocket-wrapper">
-              <div className="rocket-up-1"><i className="fas fa-rocket text-[70px] md:text-[100px] text-amber-300 -rotate-45"></i></div>
-              <div className="rocket-up-2"><i className="fas fa-rocket text-[50px] md:text-[70px] text-pink-300 -rotate-45"></i></div>
-              <div className="rocket-up-3"><i className="fas fa-rocket text-[45px] md:text-[60px] text-sky-300 -rotate-45"></i></div>
+          <div className="min-h-screen flex flex-col items-center justify-center p-4 overflow-hidden relative bg-gradient-to-b from-slate-950 via-indigo-950 to-purple-950 text-white">
+            <div className="fixed inset-0 pointer-events-none overflow-hidden">
+              {STAR_FIELD.map(s => (
+                <div
+                  key={s.id}
+                  className="absolute rounded-full bg-white star-twinkle"
+                  style={{
+                    left: s.left,
+                    top: s.top,
+                    width: `${s.size}px`,
+                    height: `${s.size}px`,
+                    '--dur': s.dur,
+                    '--delay': s.delay
+                  }}
+                />
+              ))}
+              <div className="shooting-star" style={{ top: '12%', right: '5%', '--dur': '3.4s', '--delay': '0.3s' }} />
+              <div className="shooting-star" style={{ top: '28%', right: '20%', '--dur': '4.5s', '--delay': '1.8s' }} />
+              <div className="shooting-star" style={{ top: '60%', right: '-5%', '--dur': '3.9s', '--delay': '2.9s' }} />
+              <div className="absolute -top-24 -left-24 w-72 h-72 rounded-full bg-indigo-600/25 blur-3xl animate-pulse" />
+              <div className="absolute -bottom-24 -right-24 w-72 h-72 rounded-full bg-fuchsia-600/25 blur-3xl animate-pulse" />
             </div>
 
-            <div className="z-10 w-full max-w-sm text-center flex flex-col items-center backdrop-blur-md bg-black/30 px-6 py-10 rounded-[2rem] border border-white/20 shadow-2xl">
-              <div className="relative w-28 h-28 mb-6 flex items-center justify-center">
-                <svg className="absolute inset-0 w-full h-full text-white/30 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-                  <path d="M21 12a9 9 0 1 1-6.219-8.56" />
-                </svg>
-                <div className="absolute w-[75%] h-[75%] border-[3px] border-dashed border-amber-300/70 rounded-full animate-[spin_4s_linear_infinite_reverse]"></div>
-                <div className={`text-4xl font-black ${countdown <= 5 ? 'text-rose-300 animate-ping' : 'text-amber-300'}`}>
-                  {countdown}
+            <div className="z-10 w-full max-w-sm text-center flex flex-col items-center backdrop-blur-xl bg-white/10 px-6 py-8 rounded-[2.2rem] border border-white/20 shadow-[0_25px_60px_rgba(0,0,0,0.45)]">
+              <div className="relative w-44 h-44 mb-4 flex items-center justify-center">
+                <div className="absolute inset-0 rounded-full border border-dashed border-sky-300/35 orbit-ring" style={{ '--dur': '9s' }}>
+                  <span className="absolute -top-3 left-1/2 -translate-x-1/2 text-lg">🪐</span>
+                  <span className="absolute -bottom-3 left-1/2 -translate-x-1/2 text-base">🚀</span>
+                </div>
+                <div className="absolute inset-4 rounded-full border border-pink-300/35 orbit-ring-rev" style={{ '--dur': '6s' }}>
+                  <span className="absolute top-1/2 -right-2.5 -translate-y-1/2 text-sm">⭐</span>
+                  <span className="absolute top-1/2 -left-2.5 -translate-y-1/2 text-sm">🌙</span>
+                </div>
+
+                <div className="relative z-10 flex items-center justify-center">
+                  <div className="absolute w-24 h-24 rounded-full bg-indigo-500/35 blur-xl animate-pulse" />
+                  {renderMascot({ id: activeMascot.id, mood: 'happy', size: 102, spaceHelmet: true })}
+                </div>
+
+                <div className="absolute bottom-0 right-0 px-2.5 py-1 rounded-full bg-slate-900/90 border border-amber-400/60 text-xs font-black text-amber-300 shadow-lg z-20">
+                  {countdown}s
                 </div>
               </div>
-              <h2 className="text-2xl font-black mb-3">Meracik Soal...</h2>
-              <div className="bg-white/15 px-4 py-2.5 rounded-xl border border-white/20 w-full">
-                <p className="font-bold text-xs md:text-sm truncate">{loadingText}</p>
+
+              <h2 className="text-2xl font-black tracking-tight mb-1 bg-gradient-to-r from-amber-200 via-white to-sky-200 bg-clip-text text-transparent">
+                {activeMascot.name} Siap Meluncur!
+              </h2>
+              <p className="text-xs font-bold text-indigo-200 mb-4">
+                {activeSubjectObj.icon} {config.subject} • {config.questionCount} Soal
+              </p>
+
+              <div className="w-full h-3 rounded-full bg-white/15 overflow-hidden p-0.5 mb-3 border border-white/15">
+                <div
+                  className="h-full rounded-full loading-shimmer transition-all duration-700 ease-out"
+                  style={{ width: `${loadingProgress}%` }}
+                />
+              </div>
+
+              <div className="bg-black/25 px-4 py-2.5 rounded-2xl border border-white/15 w-full mb-4">
+                <p key={loadingText} className="font-bold text-xs md:text-sm text-white animate-fade-in">
+                  {loadingText}
+                </p>
+              </div>
+
+              <div className="px-3.5 py-2.5 rounded-2xl bg-indigo-500/20 border border-indigo-300/20 w-full">
+                <p key={funFactIdx} className="text-[11px] font-semibold text-indigo-100 leading-relaxed animate-fade-in">
+                  {LOADING_FUN_FACTS[funFactIdx]}
+                </p>
               </div>
             </div>
           </div>
@@ -1416,24 +2272,67 @@
       }
 
       // ==========================================
-      // 3. HALAMAN BERMAIN KUIS
+      // 3. HALAMAN BERMAIN KUIS + MASKOT REAKTIF
       // ==========================================
       if (gameState === 'playing' && currentQ) {
+        const shouldAnimateThisQ = lastAnimatedIdx === currentQuestionIndex;
+
         return (
-          <div className={`min-h-screen ${bgMain} px-3 pt-4 pb-28 md:p-6 transition-colors duration-300`}>
-            <TopBar/>
+          <div className={`min-h-screen ${bgMain} px-3 pt-4 pb-28 md:p-6 transition-colors duration-300 relative`}>
+            {fxOverlay && (
+              <div key={fxOverlay.id} className="fixed inset-0 pointer-events-none z-[260] overflow-hidden">
+                <div className={`fixed inset-0 ${fxOverlay.type === 'correct' ? 'flash-correct' : 'flash-wrong'}`} />
+
+                {fxOverlay.particles.map(p => (
+                  <span
+                    key={p.id}
+                    className="confetti-particle font-black select-none"
+                    style={{
+                      '--tx': p.tx,
+                      '--ty': p.ty,
+                      '--rot': p.rot,
+                      '--dur': p.dur,
+                      color: p.color,
+                      fontSize: `${p.size}px`
+                    }}
+                  >
+                    {p.shape}
+                  </span>
+                ))}
+
+                <div className="fixed left-1/2 top-[38%] animate-banner-pop">
+                  <div className={`px-6 py-3 rounded-3xl shadow-2xl border-2 text-center backdrop-blur-md ${
+                    fxOverlay.type === 'correct'
+                      ? 'bg-emerald-500/95 border-emerald-200 text-white'
+                      : 'bg-orange-500/95 border-amber-200 text-white'
+                  }`}>
+                    <div className="text-xl md:text-2xl font-black whitespace-nowrap drop-shadow-sm">{fxOverlay.label}</div>
+                    <div className="text-xs font-extrabold opacity-95 mt-0.5 whitespace-nowrap">{fxOverlay.subLabel}</div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {renderTopBar()}
 
             <div className="w-full max-w-4xl mx-auto">
-              {/* STATUS BAR: SKOR, PROGRESS, & TOMBOL PETA SOAL */}
-              <div className="flex items-center gap-2.5 mb-4">
-                <div className={`flex items-center gap-1.5 px-3 py-2 rounded-2xl border shadow-sm ${cardBg}`}>
+              {/* STATUS BAR */}
+              <div className="flex items-center gap-2 mb-3">
+                <div className={`flex items-center gap-1.5 px-3 py-2 rounded-2xl border shadow-sm transition-transform ${cardBg} ${scoreBump ? 'animate-score-jump border-amber-400 ring-2 ring-amber-300/60' : ''}`}>
                   <i className="fas fa-trophy text-amber-500"></i>
                   <span className={`font-black text-base ${textMain}`}>{score}</span>
                 </div>
 
+                {streak >= 2 && (
+                  <div className="flex items-center gap-1 px-2.5 py-2 rounded-2xl bg-gradient-to-r from-orange-500 to-rose-500 text-white font-black text-xs shadow-sm animate-pop-correct">
+                    <span>🔥</span>
+                    <span>{streak}x</span>
+                  </div>
+                )}
+
                 <div className={`flex-1 h-3 rounded-full overflow-hidden ${isDark ? 'bg-slate-800' : 'bg-slate-200'}`}>
                   <div
-                    className="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 transition-all duration-500"
+                    className="h-full bg-gradient-to-r from-indigo-500 via-sky-500 to-emerald-500 transition-all duration-500"
                     style={{ width: `${(answeredCount / questions.length) * 100}%` }}
                   />
                 </div>
@@ -1447,9 +2346,38 @@
                 </button>
               </div>
 
-              {/* BAR SUARA (MUNCUL DI SEMUA KELAS JIKA voiceEnabled = TRUE) */}
+              {/* BAR MASKOT INTERAKTIF */}
+              <div
+                onClick={handleTapMascot}
+                className={`flex items-center gap-3 p-2.5 px-3.5 mb-3 rounded-2xl border shadow-sm cursor-pointer active:scale-[0.99] transition-all ${
+                  isAnswered
+                    ? (isCorrectAnswer
+                        ? (isDark ? 'bg-emerald-950/60 border-emerald-700/60' : 'bg-emerald-50/90 border-emerald-200')
+                        : (isDark ? 'bg-orange-950/60 border-orange-700/60' : 'bg-orange-50/90 border-orange-200'))
+                    : cardBg
+                }`}
+              >
+                <div className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${activeMascot.colorClass} p-1 flex items-center justify-center shrink-0 shadow-sm`}>
+                  {renderMascot({ id: activeMascot.id, mood: playingMascotMood, size: 50 })}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-1.5 mb-0.5">
+                    <span className={`text-[11px] font-black uppercase tracking-wide ${isDark ? 'text-indigo-300' : 'text-indigo-600'}`}>
+                      {activeMascot.name}
+                    </span>
+                    <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${subCardBg} ${textSub}`}>
+                      Ketuk aku!
+                    </span>
+                  </div>
+                  <p key={playingMascotBubble} className={`text-xs md:text-sm font-bold leading-snug animate-fade-in ${textMain}`}>
+                    {playingMascotBubble}
+                  </p>
+                </div>
+              </div>
+
+              {/* BAR SUARA */}
               {config.voiceEnabled && (
-                <div className={`flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 p-3 mb-4 rounded-2xl border shadow-sm ${cardBg}`}>
+                <div className={`flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 p-3 mb-3.5 rounded-2xl border shadow-sm ${cardBg}`}>
                   <div className="flex items-center gap-2 flex-1">
                     <span className={`text-xs font-bold shrink-0 ${textSub}`}><i className="fas fa-microphone-alt text-sky-500 mr-1"></i>Suara:</span>
                     <select
@@ -1483,8 +2411,7 @@
               )}
 
               {/* KARTU SOAL UTAMA */}
-              <div className={`${cardBg} border rounded-3xl p-5 md:p-8 shadow-md mb-4`}>
-                {/* Badge Meta Soal */}
+              <div key={currentQuestionIndex} className={`${cardBg} border rounded-3xl p-5 md:p-8 shadow-md mb-4 animate-card-enter`}>
                 <div className="flex flex-wrap items-center gap-1.5 mb-4">
                   <span className={`px-2.5 py-1 font-extrabold rounded-lg border text-[11px] ${levelColors[currentQ.level] || subCardBg}`}>
                     {currentQ.level}
@@ -1499,12 +2426,10 @@
                   )}
                 </div>
 
-                {/* Pertanyaan */}
                 <h2 className={`text-lg md:text-2xl font-extrabold mb-6 leading-relaxed ${textMain}`}>
                   {formatText(currentQ.question)}
                 </h2>
 
-                {/* Tombol Petunjuk (Hint) */}
                 {!isAnswered && currentQ.hint && (
                   <div className="mb-6">
                     <button
@@ -1533,20 +2458,22 @@
                   </div>
                 )}
 
-                {/* Pilihan Jawaban */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   {currentQ.options.map((opt, idx) => {
                     let btnStyle = isDark
                       ? "bg-slate-800/80 border-slate-700 text-slate-200 hover:border-indigo-500"
                       : "bg-white border-slate-200 text-slate-700 hover:border-indigo-400 hover:bg-indigo-50/40";
+                    let animClass = "";
 
                     if (isAnswered) {
                       if (idx === currentQ.correctAnswerIndex) {
-                        btnStyle = "bg-emerald-500 border-emerald-600 text-white shadow-md shadow-emerald-500/20";
+                        btnStyle = "bg-emerald-500 border-emerald-600 text-white shadow-lg shadow-emerald-500/25";
+                        animClass = shouldAnimateThisQ ? "animate-pop-correct animate-glow-success" : "";
                       } else if (idx === selectedOption) {
-                        btnStyle = "bg-rose-500 border-rose-600 text-white";
+                        btnStyle = "bg-rose-500 border-rose-600 text-white shadow-md shadow-rose-500/20";
+                        animClass = shouldAnimateThisQ ? "animate-shake-wrong" : "";
                       } else {
-                        btnStyle = isDark ? "bg-slate-800/40 border-slate-800 text-slate-500 opacity-50" : "bg-slate-50 border-slate-200 text-slate-400 opacity-50";
+                        btnStyle = isDark ? "bg-slate-800/40 border-slate-800 text-slate-500 opacity-45" : "bg-slate-50 border-slate-200 text-slate-400 opacity-45";
                       }
                     }
 
@@ -1555,11 +2482,11 @@
                         key={idx}
                         disabled={isAnswered}
                         onClick={() => handleOptionClick(idx)}
-                        className={`w-full text-left p-3.5 md:p-4 rounded-2xl border-2 font-bold text-sm md:text-base transition-all flex items-center gap-3 active:scale-[0.98] ${btnStyle}`}
+                        className={`w-full text-left p-3.5 md:p-4 rounded-2xl border-2 font-bold text-sm md:text-base transition-all flex items-center gap-3 active:scale-[0.97] ${btnStyle} ${animClass}`}
                       >
-                        <span className={`w-8 h-8 rounded-xl flex items-center justify-center text-xs font-black shrink-0 ${
+                        <span className={`w-8 h-8 rounded-xl flex items-center justify-center text-xs font-black shrink-0 transition-transform ${
                           isAnswered && idx === currentQ.correctAnswerIndex
-                            ? 'bg-white text-emerald-600'
+                            ? 'bg-white text-emerald-600 scale-110'
                             : isAnswered && idx === selectedOption
                             ? 'bg-white text-rose-600'
                             : (isDark ? 'bg-slate-700 text-slate-300' : 'bg-slate-100 text-slate-600')
@@ -1567,14 +2494,17 @@
                           {['A', 'B', 'C', 'D'][idx]}
                         </span>
                         <span className="flex-1 leading-snug">{formatText(cleanOptionText(opt))}</span>
-                        {isAnswered && idx === currentQ.correctAnswerIndex && <i className="fas fa-check-circle text-lg"></i>}
-                        {isAnswered && idx === selectedOption && idx !== currentQ.correctAnswerIndex && <i className="fas fa-times-circle text-lg"></i>}
+                        {isAnswered && idx === currentQ.correctAnswerIndex && (
+                          <i className="fas fa-check-circle text-xl animate-bounce"></i>
+                        )}
+                        {isAnswered && idx === selectedOption && idx !== currentQ.correctAnswerIndex && (
+                          <i className="fas fa-times-circle text-xl"></i>
+                        )}
                       </button>
                     );
                   })}
                 </div>
 
-                {/* Pembahasan & Tanya Guru AI */}
                 {isAnswered && (
                   <div className={`mt-5 p-4 rounded-2xl border-2 animate-fade-in ${
                     isCorrectAnswer
@@ -1583,7 +2513,7 @@
                   }`}>
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="flex items-start gap-3">
-                        <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-lg ${isCorrectAnswer ? 'bg-emerald-500 text-white' : 'bg-orange-500 text-white'}`}>
+                        <div className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 text-lg shadow-sm ${isCorrectAnswer ? 'bg-emerald-500 text-white animate-bounce' : 'bg-orange-500 text-white'}`}>
                           <i className={`fas ${isCorrectAnswer ? 'fa-star' : 'fa-lightbulb'}`}></i>
                         </div>
                         <div>
@@ -1598,8 +2528,8 @@
                         onClick={() => openChatForQuestion(currentQ)}
                         className="shrink-0 flex items-center justify-center gap-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white px-4 py-2.5 rounded-xl font-bold text-xs shadow-md active:scale-95 transition-all"
                       >
-                        <i className="fas fa-robot"></i>
-                        <span>Tanya Guru AI ✨</span>
+                        <i className="fas fa-comments"></i>
+                        <span>Tanya {activeMascot.name} ✨</span>
                       </button>
                     </div>
                   </div>
@@ -1607,16 +2537,14 @@
               </div>
             </div>
 
-            {/* BAR NAVIGASI BAWAH (STICKY DI HP) */}
+            {/* BAR NAVIGASI BAWAH */}
             <div className={`fixed bottom-0 left-0 right-0 z-30 p-3 backdrop-blur-xl border-t ${isDark ? 'bg-slate-950/90 border-slate-800' : 'bg-white/90 border-slate-200'}`}>
               <div className="max-w-4xl mx-auto flex items-center gap-2.5">
                 <button
                   onClick={handlePrevQuestion}
                   disabled={currentQuestionIndex === 0}
                   className={`px-4 py-3 rounded-xl font-extrabold text-sm flex items-center justify-center gap-1.5 border transition-all ${
-                    currentQuestionIndex === 0
-                      ? 'opacity-40 cursor-not-allowed'
-                      : 'active:scale-95'
+                    currentQuestionIndex === 0 ? 'opacity-40 cursor-not-allowed' : 'active:scale-95'
                   } ${isDark ? 'bg-slate-800 border-slate-700 text-slate-200' : 'bg-slate-100 border-slate-200 text-slate-700'}`}
                 >
                   <i className="fas fa-arrow-left"></i>
@@ -1651,7 +2579,7 @@
               </div>
             </div>
 
-            {/* MODAL PETA SOAL (BOTTOM SHEET DI HP) */}
+            {/* MODAL PETA SOAL */}
             {isMapOpen && (
               <div className="fixed inset-0 z-[150] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm sm:p-4" onClick={() => setIsMapOpen(false)}>
                 <div
@@ -1708,121 +2636,17 @@
               </div>
             )}
 
-            {/* MODAL CHAT GURU AI */}
             {isChatOpen && renderChatModal()}
           </div>
         );
       }
 
-      // --- FUNGSI RENDER MODAL CHAT (DIPAKAI DI HALAMAN BERMAIN & HASIL) ---
-      function renderChatModal() {
-        return (
-          <div className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm sm:p-4">
-            <div className={`modal-slide-up w-full sm:max-w-lg h-[85vh] sm:h-[80vh] flex flex-col rounded-t-3xl sm:rounded-3xl shadow-2xl border overflow-hidden ${cardBg}`}>
-              <div className={`p-4 flex items-center justify-between border-b ${isDark ? 'border-slate-800' : 'border-slate-100'}`}>
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white">
-                    <i className="fas fa-robot text-lg"></i>
-                  </div>
-                  <div>
-                    <h3 className={`font-black text-base leading-tight ${textMain}`}>Guru AI ✨</h3>
-                    <p className={`text-[11px] font-semibold ${textSub}`}>Tanya apa saja tentang soal ini</p>
-                  </div>
-                </div>
-                <button onClick={() => setIsChatOpen(false)} className={`w-8 h-8 rounded-full flex items-center justify-center ${subCardBg} ${textMain}`}>
-                  <i className="fas fa-times"></i>
-                </button>
-              </div>
-
-              <div className={`flex-1 overflow-y-auto p-4 space-y-3 ${isDark ? 'bg-slate-950/60' : 'bg-slate-50'}`}>
-                <div className="flex items-end gap-2">
-                  <div className="w-7 h-7 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0 text-xs">
-                    <i className="fas fa-robot"></i>
-                  </div>
-                  <div className={`px-4 py-3 rounded-2xl rounded-bl-none max-w-[85%] text-xs md:text-sm shadow-sm ${isDark ? 'bg-slate-800 text-slate-200' : 'bg-white text-slate-700 border border-slate-100'}`}>
-                    Halo! Mau tanya bagian mana yang masih bingung dari soal ini? Kamu juga bisa ketuk tombol cepat di bawah ya 😊
-                  </div>
-                </div>
-
-                {/* Tombol Pertanyaan Cepat agar tidak perlu banyak mengetik di HP */}
-                {chatMessages.length === 0 && (
-                  <div className="flex flex-wrap gap-1.5 pl-9">
-                    {[
-                      "Jelaskan lebih sederhana dong!",
-                      "Kasih contoh lain yang mirip",
-                      "Kenapa jawabannya itu?"
-                    ].map(quickQ => (
-                      <button
-                        key={quickQ}
-                        onClick={() => handleAskAI(quickQ)}
-                        className={`px-3 py-1.5 rounded-full text-xs font-bold border active:scale-95 transition-all ${isDark ? 'bg-indigo-900/40 border-indigo-700 text-indigo-300' : 'bg-indigo-50 border-indigo-200 text-indigo-700'}`}
-                      >
-                        {quickQ}
-                      </button>
-                    ))}
-                  </div>
-                )}
-
-                {chatMessages.map((msg, idx) => (
-                  <div key={idx} className={`flex items-end gap-2 ${msg.role === 'user' ? 'justify-end' : ''}`}>
-                    {msg.role === 'model' && (
-                      <div className="w-7 h-7 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0 text-xs">
-                        <i className="fas fa-robot"></i>
-                      </div>
-                    )}
-                    <div className={`px-4 py-3 rounded-2xl max-w-[85%] text-xs md:text-sm shadow-sm leading-relaxed ${
-                      msg.role === 'user'
-                        ? 'bg-indigo-600 text-white rounded-br-none'
-                        : (isDark ? 'bg-slate-800 text-slate-200 rounded-bl-none' : 'bg-white text-slate-700 border border-slate-100 rounded-bl-none')
-                    }`}>
-                      {formatText(msg.text)}
-                    </div>
-                  </div>
-                ))}
-
-                {isChatLoading && (
-                  <div className="flex items-end gap-2">
-                    <div className="w-7 h-7 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0 text-xs">
-                      <i className="fas fa-robot"></i>
-                    </div>
-                    <div className={`px-4 py-3 rounded-2xl rounded-bl-none text-xs font-semibold ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-white border border-slate-100 text-slate-600'}`}>
-                      <i className="fas fa-spinner fa-spin mr-2 text-indigo-500"></i> Guru AI sedang mengetik...
-                    </div>
-                  </div>
-                )}
-                <div ref={chatEndRef} />
-              </div>
-
-              <div className={`p-3 border-t ${isDark ? 'border-slate-800' : 'border-slate-100'}`}>
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    value={chatInput}
-                    onChange={e => setChatInput(e.target.value)}
-                    onKeyDown={e => e.key === 'Enter' && handleAskAI()}
-                    placeholder="Ketik pertanyaanmu..."
-                    disabled={isChatLoading}
-                    className={`flex-1 px-4 py-2.5 rounded-xl border text-sm outline-none focus:ring-2 focus:ring-indigo-400 ${inputBg}`}
-                  />
-                  <button
-                    onClick={() => handleAskAI()}
-                    disabled={isChatLoading || !chatInput.trim()}
-                    className={`px-4 py-2.5 rounded-xl font-extrabold text-sm transition-all ${!chatInput.trim() || isChatLoading ? 'bg-slate-300 text-slate-500' : 'bg-indigo-600 text-white active:scale-95'}`}
-                  >
-                    <i className="fas fa-paper-plane"></i>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        );
-      }
-
       // ==========================================
-      // 4. HALAMAN HASIL & REVIEW PEMBAHASAN
+      // 4. HALAMAN HASIL & PERAYAAN MASKOT
       // ==========================================
       if (gameState === 'result') {
         const percentage = questions.length > 0 ? Math.round((score / questions.length) * 100) : 0;
+        const resultMascotMood = percentage >= 60 ? 'happy' : 'encourage';
         const filteredReview = questions
           .map((q, idx) => ({ ...q, originalIndex: idx, userAns: answers[idx] }))
           .filter(item => {
@@ -1832,119 +2656,145 @@
           });
 
         return (
-          <div className={`min-h-screen ${bgMain} px-3 pt-4 pb-12 md:p-6 transition-colors duration-300`}>
-            <TopBar/>
-
-            <div className="w-full max-w-4xl mx-auto space-y-5">
-              {/* Kartu Skor Utama */}
-              <div className={`${cardBg} border rounded-3xl p-6 md:p-8 text-center shadow-lg`}>
-                <div className="w-20 h-20 mx-auto mb-3 rounded-3xl bg-gradient-to-br from-amber-300 to-orange-500 flex items-center justify-center text-white shadow-lg">
-                  <i className="fas fa-trophy text-4xl"></i>
-                </div>
-                <h2 className={`text-2xl md:text-3xl font-black mb-1 ${textMain}`}>
-                  {percentage >= 80 ? "Luar Biasa Hebat! 🌟" : percentage >= 60 ? "Bagus Sekali! 👏" : "Tetap Semangat Belajar! 💪"}
-                </h2>
-                <p className={`text-xs md:text-sm font-semibold mb-4 ${textSub}`}>
-                  {config.grade === 'TK / PAUD' ? 'TK / PAUD' : `Kelas ${config.grade}`} • {config.subject}
-                </p>
-
-                <div className="inline-flex items-baseline gap-2 px-6 py-3 rounded-2xl bg-indigo-50 dark:bg-indigo-900/30 mb-6">
-                  <span className="text-5xl font-black text-indigo-600 dark:text-indigo-400">{percentage}</span>
-                  <span className={`text-sm font-bold ${textSub}`}>({score}/{questions.length} Benar)</span>
-                </div>
-
-                {/* Tombol Aksi Cepat */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                  {wrongCount > 0 && (
-                    <button
-                      onClick={handleRetryWrong}
-                      className="py-3 px-4 rounded-xl bg-orange-500 hover:bg-orange-400 text-white font-extrabold text-xs md:text-sm shadow-md active:scale-95 transition-all flex items-center justify-center gap-2"
-                    >
-                      <i className="fas fa-redo"></i>
-                      <span>Ulangi yang Salah ({wrongCount})</span>
-                    </button>
-                  )}
-                  <button
-                    onClick={fetchQuestions}
-                    className={`py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white font-extrabold text-xs md:text-sm shadow-md active:scale-95 transition-all flex items-center justify-center gap-2 ${wrongCount === 0 ? 'sm:col-span-2' : ''}`}
-                  >
-                    <i className="fas fa-magic"></i>
-                    <span>Buat Soal Baru (Materi Sama)</span>
-                  </button>
-                  <button
-                    onClick={backToHome}
-                    className={`py-3 px-4 rounded-xl font-extrabold text-xs md:text-sm border active:scale-95 transition-all flex items-center justify-center gap-2 ${isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-100 border-slate-200 text-slate-700'}`}
-                  >
-                    <i className="fas fa-sliders-h"></i>
-                    <span>Ganti Materi</span>
-                  </button>
-                </div>
+          <div className={`min-h-screen ${bgMain} px-3 pt-4 pb-12 md:p-6 transition-colors duration-300 relative overflow-hidden`}>
+            {percentage >= 60 && (
+              <div className="fixed inset-0 pointer-events-none overflow-hidden z-10">
+                {RESULT_RAIN.map(piece => (
+                  <div
+                    key={piece.id}
+                    className="confetti-rain-piece"
+                    style={{
+                      left: piece.left,
+                      width: `${piece.size}px`,
+                      height: piece.isCircle ? `${piece.size}px` : `${piece.size * 1.5}px`,
+                      backgroundColor: piece.color,
+                      borderRadius: piece.isCircle ? '999px' : '2px',
+                      '--dur': piece.dur,
+                      '--delay': piece.delay
+                    }}
+                  />
+                ))}
               </div>
+            )}
 
-              {/* Eksplorasi Pembahasan */}
-              <div className={`${cardBg} border rounded-3xl p-4 md:p-6 shadow-sm`}>
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-                  <h3 className={`font-black text-base md:text-lg ${textMain}`}>📚 Review & Pembahasan</h3>
-                  <div className="flex gap-1.5">
-                    {[
-                      { id: 'all', label: `Semua (${questions.length})` },
-                      { id: 'wrong', label: `Salah/Kosong (${questions.length - score})` },
-                      { id: 'correct', label: `Benar (${score})` }
-                    ].map(tab => (
+            <div className="relative z-20">
+              {renderTopBar()}
+
+              <div className="w-full max-w-4xl mx-auto space-y-5">
+                <div className={`${cardBg} border rounded-3xl p-6 md:p-8 text-center shadow-lg animate-card-enter`}>
+                  <div className="flex items-center justify-center gap-4 mb-3">
+                    {renderMascot({ id: activeMascot.id, mood: resultMascotMood, size: 88 })}
+                    <div className="relative w-20 h-20 flex items-center justify-center">
+                      <div className="absolute inset-0 rounded-full bg-amber-400/25 blur-xl animate-pulse" />
+                      <div className="relative w-20 h-20 rounded-3xl bg-gradient-to-br from-amber-300 to-orange-500 flex items-center justify-center text-white shadow-xl animate-trophy-float">
+                        <i className="fas fa-trophy text-3xl"></i>
+                      </div>
+                    </div>
+                  </div>
+
+                  <h2 className={`text-2xl md:text-3xl font-black mb-1 ${textMain}`}>
+                    {percentage >= 80 ? `Luar Biasa! ${activeMascot.name} Bangga! 🌟` : percentage >= 60 ? `Bagus Sekali! 👏` : `Tetap Semangat Bareng ${activeMascot.name}! 💪`}
+                  </h2>
+                  <p className={`text-xs md:text-sm font-semibold mb-4 ${textSub}`}>
+                    {config.grade === 'TK / PAUD' ? 'TK / PAUD' : `Kelas ${config.grade}`} • {config.subject}
+                  </p>
+
+                  <div className="inline-flex items-baseline gap-2 px-6 py-3 rounded-2xl bg-indigo-50 dark:bg-indigo-900/30 mb-6 animate-pop-correct">
+                    <span className="text-5xl font-black text-indigo-600 dark:text-indigo-400">{percentage}</span>
+                    <span className={`text-sm font-bold ${textSub}`}>({score}/{questions.length} Benar)</span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    {wrongCount > 0 && (
                       <button
-                        key={tab.id}
-                        onClick={() => setResultFilter(tab.id)}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                          resultFilter === tab.id
-                            ? 'bg-indigo-600 text-white'
-                            : (isDark ? 'bg-slate-800 text-slate-400' : 'bg-slate-100 text-slate-600')
-                        }`}
+                        onClick={handleRetryWrong}
+                        className="py-3 px-4 rounded-xl bg-orange-500 hover:bg-orange-400 text-white font-extrabold text-xs md:text-sm shadow-md active:scale-95 transition-all flex items-center justify-center gap-2"
                       >
-                        {tab.label}
+                        <i className="fas fa-redo"></i>
+                        <span>Ulangi yang Salah ({wrongCount})</span>
                       </button>
-                    ))}
+                    )}
+                    <button
+                      onClick={fetchQuestions}
+                      className={`py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white font-extrabold text-xs md:text-sm shadow-md active:scale-95 transition-all flex items-center justify-center gap-2 ${wrongCount === 0 ? 'sm:col-span-2' : ''}`}
+                    >
+                      <i className="fas fa-magic"></i>
+                      <span>Buat Soal Baru (Materi Sama)</span>
+                    </button>
+                    <button
+                      onClick={backToHome}
+                      className={`py-3 px-4 rounded-xl font-extrabold text-xs md:text-sm border active:scale-95 transition-all flex items-center justify-center gap-2 ${isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-100 border-slate-200 text-slate-700'}`}
+                    >
+                      <i className="fas fa-sliders-h"></i>
+                      <span>Ganti Materi</span>
+                    </button>
                   </div>
                 </div>
 
-                <div className="space-y-3">
-                  {filteredReview.map(item => {
-                    const isRight = item.userAns === item.correctAnswerIndex;
-                    return (
-                      <div key={item.originalIndex} className={`p-4 rounded-2xl border ${subCardBg}`}>
-                        <div className="flex items-start justify-between gap-2 mb-2">
-                          <span className={`text-xs font-extrabold px-2.5 py-0.5 rounded-lg ${isRight ? 'bg-emerald-500 text-white' : 'bg-rose-500 text-white'}`}>
-                            Soal #{item.originalIndex + 1} • {isRight ? 'Benar' : item.userAns === undefined ? 'Belum Dijawab' : 'Kurang Tepat'}
-                          </span>
-                          <button
-                            onClick={() => openChatForQuestion(item)}
-                            className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1"
-                          >
-                            <i className="fas fa-robot"></i> Tanya AI
-                          </button>
-                        </div>
+                <div className={`${cardBg} border rounded-3xl p-4 md:p-6 shadow-sm`}>
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                    <h3 className={`font-black text-base md:text-lg ${textMain}`}>📚 Review & Pembahasan</h3>
+                    <div className="flex gap-1.5">
+                      {[
+                        { id: 'all', label: `Semua (${questions.length})` },
+                        { id: 'wrong', label: `Salah/Kosong (${questions.length - score})` },
+                        { id: 'correct', label: `Benar (${score})` }
+                      ].map(tab => (
+                        <button
+                          key={tab.id}
+                          onClick={() => setResultFilter(tab.id)}
+                          className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                            resultFilter === tab.id
+                              ? 'bg-indigo-600 text-white'
+                              : (isDark ? 'bg-slate-800 text-slate-400' : 'bg-slate-100 text-slate-600')
+                          }`}
+                        >
+                          {tab.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
 
-                        <p className={`font-bold text-sm mb-2.5 ${textMain}`}>{formatText(item.question)}</p>
+                  <div className="space-y-3">
+                    {filteredReview.map(item => {
+                      const isRight = item.userAns === item.correctAnswerIndex;
+                      return (
+                        <div key={item.originalIndex} className={`p-4 rounded-2xl border ${subCardBg}`}>
+                          <div className="flex items-start justify-between gap-2 mb-2">
+                            <span className={`text-xs font-extrabold px-2.5 py-0.5 rounded-lg ${isRight ? 'bg-emerald-500 text-white' : 'bg-rose-500 text-white'}`}>
+                              Soal #{item.originalIndex + 1} • {isRight ? 'Benar' : item.userAns === undefined ? 'Belum Dijawab' : 'Kurang Tepat'}
+                            </span>
+                            <button
+                              onClick={() => openChatForQuestion(item)}
+                              className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1"
+                            >
+                              <i className="fas fa-comments"></i> Tanya {activeMascot.name}
+                            </button>
+                          </div>
 
-                        <div className="text-xs space-y-1 mb-2.5">
-                          {item.userAns !== undefined && !isRight && (
-                            <p className="text-rose-500 font-bold">
-                              ✗ Jawabanmu: {cleanOptionText(item.options[item.userAns])}
+                          <p className={`font-bold text-sm mb-2.5 ${textMain}`}>{formatText(item.question)}</p>
+
+                          <div className="text-xs space-y-1 mb-2.5">
+                            {item.userAns !== undefined && !isRight && (
+                              <p className="text-rose-500 font-bold">
+                                ✗ Jawabanmu: {cleanOptionText(item.options[item.userAns])}
+                              </p>
+                            )}
+                            <p className="text-emerald-600 dark:text-emerald-400 font-bold">
+                              ✓ Jawaban Benar: {cleanOptionText(item.options[item.correctAnswerIndex])}
                             </p>
-                          )}
-                          <p className="text-emerald-600 dark:text-emerald-400 font-bold">
-                            ✓ Jawaban Benar: {cleanOptionText(item.options[item.correctAnswerIndex])}
+                          </div>
+
+                          <p className={`text-xs p-2.5 rounded-xl leading-relaxed ${isDark ? 'bg-slate-900/70 text-slate-300' : 'bg-white text-slate-600 border border-slate-100'}`}>
+                            💡 {formatText(item.explanation)}
                           </p>
                         </div>
-
-                        <p className={`text-xs p-2.5 rounded-xl leading-relaxed ${isDark ? 'bg-slate-900/70 text-slate-300' : 'bg-white text-slate-600 border border-slate-100'}`}>
-                          💡 {formatText(item.explanation)}
-                        </p>
-                      </div>
-                    );
-                  })}
-                  {filteredReview.length === 0 && (
-                    <p className={`text-center py-6 text-sm font-bold ${textSub}`}>Tidak ada soal di kategori ini 🎉</p>
-                  )}
+                      );
+                    })}
+                    {filteredReview.length === 0 && (
+                      <p className={`text-center py-6 text-sm font-bold ${textSub}`}>Tidak ada soal di kategori ini 🎉</p>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
@@ -1960,12 +2810,12 @@
       if (gameState === 'error') {
         return (
           <div className={`min-h-screen ${bgMain} px-4 pt-6 flex flex-col items-center`}>
-            <TopBar/>
-            <div className={`${cardBg} p-7 rounded-3xl shadow-xl max-w-md w-full text-center border mt-10`}>
-              <div className="bg-rose-100 dark:bg-rose-900/40 w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                <i className="fas fa-exclamation-triangle text-3xl text-rose-500"></i>
+            {renderTopBar()}
+            <div className={`${cardBg} p-7 rounded-3xl shadow-xl max-w-md w-full text-center border mt-10 animate-card-enter`}>
+              <div className="flex justify-center mb-3">
+                {renderMascot({ id: activeMascot.id, mood: 'encourage', size: 82 })}
               </div>
-              <h2 className={`text-xl font-black mb-2 ${textMain}`}>Ups, Ada Kendala!</h2>
+              <h2 className={`text-xl font-black mb-2 ${textMain}`}>Ups, {activeMascot.name} Menemukan Kendala!</h2>
               <div className={`p-3.5 rounded-xl text-left border mb-5 ${isDark ? 'bg-rose-950/40 border-rose-800 text-rose-300' : 'bg-rose-50 border-rose-200 text-rose-700'}`}>
                 <p className="font-mono text-xs break-words">{String(errorMessage)}</p>
               </div>
@@ -1986,7 +2836,7 @@
     }
 
     const root = ReactDOM.createRoot(document.getElementById('root'));
-    root.render(<App/>);
+    root.render(React.createElement(App));
   </script>
 
   <!-- SERVICE WORKER PWA -->
