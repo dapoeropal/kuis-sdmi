@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 
   <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#4f46e5">
+  <meta name="theme-color" content="#0284c7" id="meta-theme-color">
   <link rel="apple-touch-icon" href="icon-192.png">
 
   <title>Kuis Cerdas Anak TK & SD - Kurikulum Merdeka</title>
@@ -154,7 +154,7 @@
       100% { background-position: 200% 0; }
     }
     .loading-shimmer {
-      background: linear-gradient(90deg, #38bdf8, #818cf8, #f472b6, #fbbf24, #38bdf8);
+      background: linear-gradient(90deg, #38bdf8, #34d399, #fbbf24, #fb7185, #38bdf8);
       background-size: 200% 100%;
       animation: shimmerBar 2s linear infinite;
     }
@@ -162,9 +162,9 @@
     /* === ANIMASI JAWABAN BENAR & SALAH === */
     @keyframes popCorrect {
       0% { transform: scale(1); }
-      30% { transform: scale(1.07); }
+      30% { transform: scale(1.06); }
       55% { transform: scale(0.97); }
-      80% { transform: scale(1.03); }
+      80% { transform: scale(1.02); }
       100% { transform: scale(1); }
     }
     .animate-pop-correct {
@@ -194,18 +194,9 @@
     }
 
     @keyframes confettiExplode {
-      0% {
-        transform: translate(0, 0) scale(0.3) rotate(0deg);
-        opacity: 1;
-      }
-      20% {
-        opacity: 1;
-        transform: translate(calc(var(--tx) * 0.45), calc(var(--ty) * 0.45)) scale(1.15) rotate(calc(var(--rot) * 0.4));
-      }
-      100% {
-        transform: translate(var(--tx), calc(var(--ty) + 120px)) scale(0.7) rotate(var(--rot));
-        opacity: 0;
-      }
+      0% { transform: translate(0, 0) scale(0.3) rotate(0deg); opacity: 1; }
+      20% { opacity: 1; transform: translate(calc(var(--tx) * 0.45), calc(var(--ty) * 0.45)) scale(1.15) rotate(calc(var(--rot) * 0.4)); }
+      100% { transform: translate(var(--tx), calc(var(--ty) + 120px)) scale(0.7) rotate(var(--rot)); opacity: 0; }
     }
     .confetti-particle {
       position: fixed;
@@ -310,8 +301,9 @@
     const { useState, useEffect, useRef, useMemo } = React;
 
     const apiKey = "";
+    const MAX_UPLOAD_FILES = 20;
 
-    // --- HELPER STORAGE AMAN UNTUK SEMUA BROWSER HP ---
+    // --- HELPER STORAGE AMAN ---
     function safeGetStorage(key, fallback) {
       try {
         const val = localStorage.getItem(key);
@@ -331,6 +323,66 @@
       try {
         localStorage.removeItem(key);
       } catch (e) {}
+    }
+
+    // --- HELPER KOMPRESI GAMBAR (AGAR 20 HALAMAN RINGAN & TAJAM DIBACA AI) ---
+    function compressImageFile(file, maxDim = 1280, quality = 0.74) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("Gagal membaca file gambar."));
+        reader.onload = (event) => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("Format gambar tidak dapat diproses."));
+          img.onload = () => {
+            let width = img.width;
+            let height = img.height;
+            if (width > maxDim || height > maxDim) {
+              if (width > height) {
+                height = Math.round((height * maxDim) / width);
+                width = maxDim;
+              } else {
+                width = Math.round((width * maxDim) / height);
+                height = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, width, height);
+            ctx.drawImage(img, 0, 0, width, height);
+            const compressedDataUrl = canvas.toDataURL('image/jpeg', quality);
+            resolve({
+              name: file.name,
+              mimeType: 'image/jpeg',
+              data: compressedDataUrl.split(',')[1],
+              previewUrl: compressedDataUrl,
+              isPdf: false
+            });
+          };
+          img.src = event.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function readPdfFile(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("Gagal membaca PDF."));
+        reader.onload = () => {
+          const base64String = reader.result.split(',')[1];
+          resolve({
+            name: file.name,
+            mimeType: 'application/pdf',
+            data: base64String,
+            previewUrl: null,
+            isPdf: true
+          });
+        };
+        reader.readAsDataURL(file);
+      });
     }
 
     // --- HELPER AUDIO PCM KE WAV ---
@@ -381,63 +433,283 @@
       return buffer;
     }
 
-    // --- DATA MASKOT INTERAKTIF ---
+    // --- DATA MASKOT + TEMA WARNA MASING-MASING (BIRU, ORANYE, HIJAU, UNGU) ---
     const MASCOTS = [
       {
         id: 'robo',
         name: 'Bobi',
         title: 'Robot Pintar',
-        colorClass: 'from-sky-400 to-indigo-500',
-        greeting: 'Bip-bop! Halo, aku Bobi! Yuk kita taklukkan kuis hari ini! 🤖✨',
+        themeName: 'Biru',
+        dotClass: 'bg-sky-500',
+        colorClass: 'from-sky-400 to-blue-600',
+        greeting: 'Bip-bop! Halo, aku Bobi! Yuk kita taklukkan kuis hari ini! 🤖💙',
         tapLines: [
           'Bip-bop! Kamu pasti bisa jawab soal ini! ⚡',
           'Scan otak aktif... wah kamu makin pintar! 🧠',
           'Kalau ragu, pakai petunjuk ya temanku! 💡',
           'Semangat terus! Aku selalu di sisimu! 🚀'
-        ]
+        ],
+        theme: {
+          metaColor: '#0284c7',
+          bgLight: 'bg-gradient-to-br from-sky-100 via-blue-50 to-cyan-100',
+          bgDark: 'bg-gradient-to-br from-slate-950 via-sky-950/45 to-slate-950',
+          loadingBg: 'bg-gradient-to-b from-slate-950 via-sky-950 to-blue-950',
+          loadingGlow1: 'bg-sky-500/25',
+          loadingGlow2: 'bg-cyan-500/25',
+          loadingAura: 'bg-sky-500/35',
+          loadingOrbit1: 'border-sky-300/40',
+          loadingOrbit2: 'border-cyan-300/40',
+          loadingTitle: 'from-sky-200 via-white to-cyan-200',
+          loadingSub: 'text-sky-200',
+          loadingFactBox: 'bg-sky-500/20 border-sky-300/25 text-sky-100',
+          logoGradient: 'from-sky-500 to-blue-600',
+          accentTextLight: 'text-sky-600',
+          accentTextDark: 'text-sky-400',
+          accentIcon: 'text-sky-500',
+          boldText: 'text-sky-600 dark:text-sky-400',
+          stepBadge: 'bg-sky-600 text-white',
+          stepBadgeAlt: 'bg-blue-600 text-white',
+          pillLight: 'bg-sky-100 text-sky-700',
+          pillDark: 'bg-sky-900/50 text-sky-300',
+          badgeLight: 'bg-sky-50 border-sky-200 text-sky-700',
+          badgeDark: 'bg-sky-900/45 border-sky-700/60 text-sky-300',
+          btnSolid: 'bg-sky-600 hover:bg-sky-500 text-white border-sky-600 shadow-sky-500/25',
+          btnPrimary: 'bg-sky-600 hover:bg-sky-500 text-white',
+          btnGradient: 'from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 shadow-sky-500/30',
+          selectedCardLight: 'bg-sky-50 border-sky-500 text-sky-900 shadow-sm',
+          selectedCardDark: 'bg-sky-900/50 border-sky-400 text-white shadow-md',
+          selectedLabelLight: 'text-sky-700',
+          hoverLight: 'hover:border-sky-400 hover:bg-sky-50/50',
+          hoverDark: 'hover:border-sky-500',
+          hoverSimpleLight: 'hover:border-sky-300',
+          hoverSimpleDark: 'hover:border-sky-400',
+          ringFocus: 'focus:ring-sky-400',
+          ringCurrent: 'ring-sky-500',
+          topicActive: 'bg-sky-600 border-sky-600 text-white shadow-sm',
+          dropzoneLight: 'border-sky-300 bg-sky-50/60 hover:bg-sky-50',
+          dropzoneDark: 'border-sky-800/80 bg-sky-950/30 hover:border-sky-400',
+          progressGradient: 'from-sky-400 via-blue-500 to-cyan-500',
+          switchCardLight: 'bg-sky-50/85 border-sky-300',
+          switchCardDark: 'bg-sky-900/30 border-sky-500/70',
+          switchIconOn: 'bg-sky-500 text-white shadow-sm',
+          switchTrackOn: 'bg-sky-500',
+          chatUserBubble: 'bg-sky-600 text-white',
+          quickChipLight: 'bg-sky-50 border-sky-200 text-sky-700',
+          quickChipDark: 'bg-sky-900/45 border-sky-700 text-sky-300',
+          scoreBox: 'bg-sky-50 dark:bg-sky-900/35',
+          scoreNum: 'text-sky-600 dark:text-sky-400',
+          homeBtnLight: 'text-sky-600 hover:bg-sky-50',
+          catActiveDark: 'bg-sky-600 text-white',
+          catActiveLight: 'bg-sky-700 text-white'
+        }
       },
       {
         id: 'cat',
         name: 'Kiko',
         title: 'Kucing Ceria',
+        themeName: 'Oranye',
+        dotClass: 'bg-orange-500',
         colorClass: 'from-amber-400 to-orange-500',
-        greeting: 'Meow! Aku Kiko! Belajar sambil main bareng yuk! 🐱💛',
+        greeting: 'Meow! Aku Kiko! Belajar sambil main bareng yuk! 🐱🧡',
         tapLines: [
           'Meow! Fokus dan baca pelan-pelan ya! 🐾',
           'Purrr~ Kamu anak yang rajin sekali! 🌟',
           'Ayo kumpulkan bintang sebanyak mungkin! ⭐',
           'Jangan takut salah, yang penting berani coba! 💪'
-        ]
+        ],
+        theme: {
+          metaColor: '#ea580c',
+          bgLight: 'bg-gradient-to-br from-amber-100 via-orange-50 to-yellow-100',
+          bgDark: 'bg-gradient-to-br from-slate-950 via-orange-950/35 to-slate-950',
+          loadingBg: 'bg-gradient-to-b from-stone-950 via-orange-950 to-amber-950',
+          loadingGlow1: 'bg-orange-500/25',
+          loadingGlow2: 'bg-amber-400/25',
+          loadingAura: 'bg-orange-500/35',
+          loadingOrbit1: 'border-amber-300/40',
+          loadingOrbit2: 'border-orange-300/40',
+          loadingTitle: 'from-amber-200 via-white to-orange-200',
+          loadingSub: 'text-amber-200',
+          loadingFactBox: 'bg-orange-500/20 border-amber-300/25 text-amber-100',
+          logoGradient: 'from-amber-500 to-orange-600',
+          accentTextLight: 'text-orange-600',
+          accentTextDark: 'text-amber-400',
+          accentIcon: 'text-orange-500',
+          boldText: 'text-orange-600 dark:text-amber-400',
+          stepBadge: 'bg-orange-500 text-white',
+          stepBadgeAlt: 'bg-amber-500 text-white',
+          pillLight: 'bg-orange-100 text-orange-700',
+          pillDark: 'bg-orange-900/50 text-amber-300',
+          badgeLight: 'bg-orange-50 border-orange-200 text-orange-700',
+          badgeDark: 'bg-orange-900/45 border-orange-700/60 text-amber-300',
+          btnSolid: 'bg-orange-500 hover:bg-orange-400 text-white border-orange-500 shadow-orange-500/25',
+          btnPrimary: 'bg-orange-500 hover:bg-orange-400 text-white',
+          btnGradient: 'from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 shadow-orange-500/30',
+          selectedCardLight: 'bg-orange-50 border-orange-500 text-orange-950 shadow-sm',
+          selectedCardDark: 'bg-orange-900/45 border-amber-400 text-white shadow-md',
+          selectedLabelLight: 'text-orange-700',
+          hoverLight: 'hover:border-orange-400 hover:bg-orange-50/50',
+          hoverDark: 'hover:border-amber-500',
+          hoverSimpleLight: 'hover:border-orange-300',
+          hoverSimpleDark: 'hover:border-amber-400',
+          ringFocus: 'focus:ring-orange-400',
+          ringCurrent: 'ring-orange-500',
+          topicActive: 'bg-orange-500 border-orange-500 text-white shadow-sm',
+          dropzoneLight: 'border-orange-300 bg-orange-50/60 hover:bg-orange-50',
+          dropzoneDark: 'border-orange-800/80 bg-orange-950/30 hover:border-amber-400',
+          progressGradient: 'from-amber-400 via-orange-500 to-rose-500',
+          switchCardLight: 'bg-amber-50/85 border-amber-300',
+          switchCardDark: 'bg-amber-900/25 border-amber-500/70',
+          switchIconOn: 'bg-orange-500 text-white shadow-sm',
+          switchTrackOn: 'bg-orange-500',
+          chatUserBubble: 'bg-orange-500 text-white',
+          quickChipLight: 'bg-orange-50 border-orange-200 text-orange-700',
+          quickChipDark: 'bg-orange-900/45 border-orange-700 text-amber-300',
+          scoreBox: 'bg-orange-50 dark:bg-orange-900/35',
+          scoreNum: 'text-orange-600 dark:text-amber-400',
+          homeBtnLight: 'text-orange-600 hover:bg-orange-50',
+          catActiveDark: 'bg-orange-500 text-white',
+          catActiveLight: 'bg-orange-600 text-white'
+        }
       },
       {
         id: 'dino',
         name: 'Dino',
         title: 'Dino Ramah',
-        colorClass: 'from-emerald-400 to-teal-500',
+        themeName: 'Hijau',
+        dotClass: 'bg-emerald-500',
+        colorClass: 'from-emerald-400 to-teal-600',
         greeting: 'Rawr! Aku Dino! Siap berpetualang menjawab soal seru? 🦖💚',
         tapLines: [
           'Rawr! Tunjukkan kecerdasan supermu! 🦕✨',
           'Pelan-pelan saja, Dino temani sampai selesai! 🌿',
           'Hebat! Belajar bikin kita sekuat dinosaurus! 💪',
           'Yuk cari jawaban yang paling tepat! 🎯'
-        ]
+        ],
+        theme: {
+          metaColor: '#059669',
+          bgLight: 'bg-gradient-to-br from-emerald-100 via-teal-50 to-lime-100',
+          bgDark: 'bg-gradient-to-br from-slate-950 via-emerald-950/40 to-slate-950',
+          loadingBg: 'bg-gradient-to-b from-slate-950 via-emerald-950 to-teal-950',
+          loadingGlow1: 'bg-emerald-500/25',
+          loadingGlow2: 'bg-teal-400/25',
+          loadingAura: 'bg-emerald-500/35',
+          loadingOrbit1: 'border-emerald-300/40',
+          loadingOrbit2: 'border-teal-300/40',
+          loadingTitle: 'from-emerald-200 via-white to-teal-200',
+          loadingSub: 'text-emerald-200',
+          loadingFactBox: 'bg-emerald-500/20 border-emerald-300/25 text-emerald-100',
+          logoGradient: 'from-emerald-500 to-teal-600',
+          accentTextLight: 'text-emerald-600',
+          accentTextDark: 'text-emerald-400',
+          accentIcon: 'text-emerald-500',
+          boldText: 'text-emerald-600 dark:text-emerald-400',
+          stepBadge: 'bg-emerald-600 text-white',
+          stepBadgeAlt: 'bg-teal-600 text-white',
+          pillLight: 'bg-emerald-100 text-emerald-700',
+          pillDark: 'bg-emerald-900/50 text-emerald-300',
+          badgeLight: 'bg-emerald-50 border-emerald-200 text-emerald-700',
+          badgeDark: 'bg-emerald-900/45 border-emerald-700/60 text-emerald-300',
+          btnSolid: 'bg-emerald-600 hover:bg-emerald-500 text-white border-emerald-600 shadow-emerald-500/25',
+          btnPrimary: 'bg-emerald-600 hover:bg-emerald-500 text-white',
+          btnGradient: 'from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 shadow-emerald-500/30',
+          selectedCardLight: 'bg-emerald-50 border-emerald-500 text-emerald-950 shadow-sm',
+          selectedCardDark: 'bg-emerald-900/45 border-emerald-400 text-white shadow-md',
+          selectedLabelLight: 'text-emerald-700',
+          hoverLight: 'hover:border-emerald-400 hover:bg-emerald-50/50',
+          hoverDark: 'hover:border-emerald-500',
+          hoverSimpleLight: 'hover:border-emerald-300',
+          hoverSimpleDark: 'hover:border-emerald-400',
+          ringFocus: 'focus:ring-emerald-400',
+          ringCurrent: 'ring-emerald-500',
+          topicActive: 'bg-teal-600 border-teal-600 text-white shadow-sm',
+          dropzoneLight: 'border-emerald-300 bg-emerald-50/60 hover:bg-emerald-50',
+          dropzoneDark: 'border-emerald-800/80 bg-emerald-950/30 hover:border-emerald-400',
+          progressGradient: 'from-lime-400 via-emerald-500 to-teal-500',
+          switchCardLight: 'bg-teal-50/85 border-teal-300',
+          switchCardDark: 'bg-teal-900/30 border-teal-500/70',
+          switchIconOn: 'bg-teal-600 text-white shadow-sm',
+          switchTrackOn: 'bg-teal-600',
+          chatUserBubble: 'bg-emerald-600 text-white',
+          quickChipLight: 'bg-emerald-50 border-emerald-200 text-emerald-700',
+          quickChipDark: 'bg-emerald-900/45 border-emerald-700 text-emerald-300',
+          scoreBox: 'bg-emerald-50 dark:bg-emerald-900/35',
+          scoreNum: 'text-emerald-600 dark:text-emerald-400',
+          homeBtnLight: 'text-emerald-600 hover:bg-emerald-50',
+          catActiveDark: 'bg-emerald-600 text-white',
+          catActiveLight: 'bg-emerald-700 text-white'
+        }
       },
       {
         id: 'owl',
         name: 'Owi',
         title: 'Burung Hantu Bijak',
-        colorClass: 'from-purple-400 to-fuchsia-500',
+        themeName: 'Ungu',
+        dotClass: 'bg-purple-500',
+        colorClass: 'from-purple-500 to-fuchsia-600',
         greeting: 'Huu-huu! Aku Owi! Mari kita belajar dengan gembira! 🦉💜',
         tapLines: [
           'Huu-huu! Teliti ya, jawabannya ada di depan mata! 👀',
           'Anak pintar selalu suka membaca soal dengan tenang! 📖',
           'Kalau bingung, boleh tanya Guru AI setelah menjawab! ✨',
           'Keren! Owi bangga sama semangat belajarmu! 🏆'
-        ]
+        ],
+        theme: {
+          metaColor: '#9333ea',
+          bgLight: 'bg-gradient-to-br from-purple-100 via-fuchsia-50 to-pink-100',
+          bgDark: 'bg-gradient-to-br from-slate-950 via-purple-950/40 to-slate-950',
+          loadingBg: 'bg-gradient-to-b from-slate-950 via-purple-950 to-fuchsia-950',
+          loadingGlow1: 'bg-purple-500/25',
+          loadingGlow2: 'bg-fuchsia-500/25',
+          loadingAura: 'bg-purple-500/35',
+          loadingOrbit1: 'border-purple-300/40',
+          loadingOrbit2: 'border-pink-300/40',
+          loadingTitle: 'from-purple-200 via-white to-pink-200',
+          loadingSub: 'text-purple-200',
+          loadingFactBox: 'bg-purple-500/20 border-purple-300/25 text-purple-100',
+          logoGradient: 'from-purple-500 to-fuchsia-600',
+          accentTextLight: 'text-purple-600',
+          accentTextDark: 'text-purple-400',
+          accentIcon: 'text-purple-500',
+          boldText: 'text-purple-600 dark:text-purple-400',
+          stepBadge: 'bg-purple-600 text-white',
+          stepBadgeAlt: 'bg-fuchsia-600 text-white',
+          pillLight: 'bg-purple-100 text-purple-700',
+          pillDark: 'bg-purple-900/50 text-purple-300',
+          badgeLight: 'bg-purple-50 border-purple-200 text-purple-700',
+          badgeDark: 'bg-purple-900/45 border-purple-700/60 text-purple-300',
+          btnSolid: 'bg-purple-600 hover:bg-purple-500 text-white border-purple-600 shadow-purple-500/25',
+          btnPrimary: 'bg-purple-600 hover:bg-purple-500 text-white',
+          btnGradient: 'from-purple-600 to-fuchsia-600 hover:from-purple-500 hover:to-fuchsia-500 shadow-purple-500/30',
+          selectedCardLight: 'bg-purple-50 border-purple-500 text-purple-950 shadow-sm',
+          selectedCardDark: 'bg-purple-900/50 border-purple-400 text-white shadow-md',
+          selectedLabelLight: 'text-purple-700',
+          hoverLight: 'hover:border-purple-400 hover:bg-purple-50/50',
+          hoverDark: 'hover:border-purple-500',
+          hoverSimpleLight: 'hover:border-purple-300',
+          hoverSimpleDark: 'hover:border-purple-400',
+          ringFocus: 'focus:ring-purple-400',
+          ringCurrent: 'ring-purple-500',
+          topicActive: 'bg-fuchsia-600 border-fuchsia-600 text-white shadow-sm',
+          dropzoneLight: 'border-purple-300 bg-purple-50/60 hover:bg-purple-50',
+          dropzoneDark: 'border-purple-800/80 bg-purple-950/30 hover:border-purple-400',
+          progressGradient: 'from-purple-500 via-fuchsia-500 to-pink-500',
+          switchCardLight: 'bg-fuchsia-50/85 border-fuchsia-300',
+          switchCardDark: 'bg-fuchsia-900/30 border-fuchsia-500/70',
+          switchIconOn: 'bg-purple-600 text-white shadow-sm',
+          switchTrackOn: 'bg-purple-600',
+          chatUserBubble: 'bg-purple-600 text-white',
+          quickChipLight: 'bg-purple-50 border-purple-200 text-purple-700',
+          quickChipDark: 'bg-purple-900/45 border-purple-700 text-purple-300',
+          scoreBox: 'bg-purple-50 dark:bg-purple-900/35',
+          scoreNum: 'text-purple-600 dark:text-purple-400',
+          homeBtnLight: 'text-purple-600 hover:bg-purple-50',
+          catActiveDark: 'bg-purple-600 text-white',
+          catActiveLight: 'bg-purple-700 text-white'
+        }
       }
     ];
 
-    // --- FUNGSI RENDER SVG MASKOT (AMAN TANPA TAG KUSTOM) ---
+    // --- FUNGSI RENDER SVG MASKOT (WARNA UNIK MASING-MASING) ---
     function renderMascot({ id = 'robo', mood = 'idle', size = 76, spaceHelmet = false, className = '' }) {
       const animClass = spaceHelmet
         ? 'mascot-space'
@@ -522,44 +794,47 @@
       return (
         <div className={`relative inline-flex items-center justify-center select-none ${animClass} ${className}`} style={{ width: size, height: size }}>
           <svg viewBox="0 0 100 100" className="w-full h-full drop-shadow-md overflow-visible">
+            {/* BOBI - BIRU LANGIT */}
             {id === 'robo' && (
               <g>
-                <line x1="50" y1="22" x2="50" y2="10" stroke="#6366f1" strokeWidth="4" strokeLinecap="round" />
+                <line x1="50" y1="22" x2="50" y2="10" stroke="#0284c7" strokeWidth="4" strokeLinecap="round" />
                 <circle cx="50" cy="8" r="5" fill={mood === 'happy' ? '#facc15' : '#38bdf8'} stroke="#ffffff" strokeWidth="2" />
-                <rect x="11" y="42" width="9" height="22" rx="4.5" fill="#4f46e5" />
-                <rect x="80" y="42" width="9" height="22" rx="4.5" fill="#4f46e5" />
-                <rect x="18" y="22" width="64" height="62" rx="20" fill="#6366f1" stroke="#ffffff" strokeWidth="3" />
+                <rect x="11" y="42" width="9" height="22" rx="4.5" fill="#0369a1" />
+                <rect x="80" y="42" width="9" height="22" rx="4.5" fill="#0369a1" />
+                <rect x="18" y="22" width="64" height="62" rx="20" fill="#0ea5e9" stroke="#ffffff" strokeWidth="3" />
                 <rect x="25" y="32" width="50" height="44" rx="13" fill="#e0f2fe" />
                 <circle cx="31" cy="61" r="4" fill="#fb7185" opacity={mood === 'happy' ? '0.75' : '0.4'} />
                 <circle cx="69" cy="61" r="4" fill="#fb7185" opacity={mood === 'happy' ? '0.75' : '0.4'} />
-                {renderEyes('#1e3a8a', 50)}
-                {renderMouth('#1e3a8a', 64)}
+                {renderEyes('#0c4a6e', 50)}
+                {renderMouth('#0c4a6e', 64)}
               </g>
             )}
 
+            {/* KIKO - ORANYE / AMBER */}
             {id === 'cat' && (
               <g>
-                <path d="M 22 44 L 18 14 L 44 26 Z" fill="#f59e0b" stroke="#ffffff" strokeWidth="3" strokeLinejoin="round" />
-                <path d="M 78 44 L 82 14 L 56 26 Z" fill="#f59e0b" stroke="#ffffff" strokeWidth="3" strokeLinejoin="round" />
+                <path d="M 22 44 L 18 14 L 44 26 Z" fill="#ea580c" stroke="#ffffff" strokeWidth="3" strokeLinejoin="round" />
+                <path d="M 78 44 L 82 14 L 56 26 Z" fill="#ea580c" stroke="#ffffff" strokeWidth="3" strokeLinejoin="round" />
                 <path d="M 24 38 L 22 21 L 37 28 Z" fill="#fda4af" />
                 <path d="M 76 38 L 78 21 L 63 28 Z" fill="#fda4af" />
-                <ellipse cx="50" cy="56" rx="34" ry="30" fill="#fbbf24" stroke="#ffffff" strokeWidth="3" />
-                <path d="M 45 27 L 47 35 M 50 26 L 50 36 M 55 27 L 53 35" stroke="#d97706" strokeWidth="3" strokeLinecap="round" />
-                <ellipse cx="50" cy="65" rx="15" ry="11" fill="#fef3c7" />
+                <ellipse cx="50" cy="56" rx="34" ry="30" fill="#fb923c" stroke="#ffffff" strokeWidth="3" />
+                <path d="M 45 27 L 47 35 M 50 26 L 50 36 M 55 27 L 53 35" stroke="#c2410c" strokeWidth="3" strokeLinecap="round" />
+                <ellipse cx="50" cy="65" rx="15" ry="11" fill="#ffedd5" />
                 <circle cx="30" cy="60" r="4.5" fill="#fb7185" opacity={mood === 'happy' ? '0.75' : '0.4'} />
                 <circle cx="70" cy="60" r="4.5" fill="#fb7185" opacity={mood === 'happy' ? '0.75' : '0.4'} />
-                <g stroke="#b45309" strokeWidth="2.2" strokeLinecap="round">
+                <g stroke="#9a3412" strokeWidth="2.2" strokeLinecap="round">
                   <line x1="12" y1="56" x2="24" y2="58" />
                   <line x1="12" y1="64" x2="24" y2="63" />
                   <line x1="88" y1="56" x2="76" y2="58" />
                   <line x1="88" y1="64" x2="76" y2="63" />
                 </g>
                 <polygon points="47,58 53,58 50,62" fill="#f43f5e" />
-                {renderEyes('#451a03', 51)}
-                {renderMouth('#451a03', 67)}
+                {renderEyes('#431407', 51)}
+                {renderMouth('#431407', 67)}
               </g>
             )}
 
+            {/* DINO - HIJAU EMERALD */}
             {id === 'dino' && (
               <g>
                 <circle cx="35" cy="21" r="7" fill="#fbbf24" stroke="#ffffff" strokeWidth="2" />
@@ -574,13 +849,14 @@
               </g>
             )}
 
+            {/* OWI - UNGU MAGENTA */}
             {id === 'owl' && (
               <g>
-                <path d="M 22 36 L 16 16 L 38 25 Z" fill="#7c3aed" stroke="#ffffff" strokeWidth="2.5" strokeLinejoin="round" />
-                <path d="M 78 36 L 84 16 L 62 25 Z" fill="#7c3aed" stroke="#ffffff" strokeWidth="2.5" strokeLinejoin="round" />
-                <ellipse cx="50" cy="54" rx="34" ry="33" fill="#8b5cf6" stroke="#ffffff" strokeWidth="3" />
-                <circle cx="37" cy="49" r="14" fill="#f5f3ff" stroke="#ddd6fe" strokeWidth="2" />
-                <circle cx="63" cy="49" r="14" fill="#f5f3ff" stroke="#ddd6fe" strokeWidth="2" />
+                <path d="M 22 36 L 16 16 L 38 25 Z" fill="#9333ea" stroke="#ffffff" strokeWidth="2.5" strokeLinejoin="round" />
+                <path d="M 78 36 L 84 16 L 62 25 Z" fill="#9333ea" stroke="#ffffff" strokeWidth="2.5" strokeLinejoin="round" />
+                <ellipse cx="50" cy="54" rx="34" ry="33" fill="#a855f7" stroke="#ffffff" strokeWidth="3" />
+                <circle cx="37" cy="49" r="14" fill="#faf5ff" stroke="#e9d5ff" strokeWidth="2" />
+                <circle cx="63" cy="49" r="14" fill="#faf5ff" stroke="#e9d5ff" strokeWidth="2" />
                 <polygon points="45,58 55,58 50,67" fill="#f59e0b" stroke="#ffffff" strokeWidth="1.5" strokeLinejoin="round" />
                 <circle cx="25" cy="60" r="4" fill="#f472b6" opacity="0.55" />
                 <circle cx="75" cy="60" r="4" fill="#f472b6" opacity="0.55" />
@@ -659,6 +935,7 @@
     const CATEGORIES = ['Semua', 'TK / PAUD', 'SD Umum', 'Agama / PAI', 'Muatan Lokal'];
 
     const VOICES = [
+      { id: 'local', name: '📱 Suara HP (Gratis & Hemat Kuota)' },
       { id: 'Kore', name: '👧 Kakak Ceria (AI)' },
       { id: 'Puck', name: '🤖 Robot Pintar (AI)' },
       { id: 'Leda', name: '📖 Bunda Pendongeng (AI)' },
@@ -666,8 +943,7 @@
       { id: 'Zephyr', name: '🧙‍♂️ Kakek Bijak (AI)' },
       { id: 'Aoede', name: '🧚‍♀️ Ibu Peri (AI)' },
       { id: 'Fenrir', name: '🐻 Paman Beruang (AI)' },
-      { id: 'Charon', name: '🦸‍♂️ Ksatria (AI)' },
-      { id: 'local', name: '📱 Suara HP (Hemat Kuota)' }
+      { id: 'Charon', name: '🦸‍♂️ Ksatria (AI)' }
     ];
 
     const PRAISE_WORDS = ["Hebat Banget! 🌟", "Kamu Jenius! 🧠", "Luar Biasa! 🎉", "Tepat Sekali! 🏆", "Wah, Keren! ✨", "Pintar Sekali! 🏅"];
@@ -677,8 +953,8 @@
       "💡 Tips: Baca soal pelan-pelan biar makin teliti ya!",
       "🌟 Tahukah kamu? Otak makin kuat setiap kali kita mencoba soal baru!",
       "🚀 Kalau bingung, jangan ragu tekan tombol 'Butuh Petunjuk?' ya!",
-      "🤖 Setelah menjawab, kamu bisa ngobrol sama Guru AI untuk minta penjelasan!",
-      "🎯 Salah itu biasa, yang penting belajar dari pembahasannya!"
+      "🤖 Setelah menjawab, kamu bisa ngobrol sama teman belajarmu untuk minta penjelasan!",
+      "🎯 Kunci jawaban sedang dicek ganda oleh AI supaya makin akurat!"
     ];
 
     const CONFETTI_COLORS = ['#fbbf24', '#34d399', '#38bdf8', '#f472b6', '#a78bfa', '#fb7185', '#facc15'];
@@ -719,14 +995,15 @@
         level: 'Campuran',
         questionCount: 10,
         voiceEnabled: true,
-        voice: 'Kore',
+        voice: 'local',
         visualMode: true,
         specialNote: ""
       });
 
       const [subjectCategory, setSubjectCategory] = useState('TK / PAUD');
       const [subjectSearch, setSubjectSearch] = useState('');
-      const [showAdvancedUpload, setShowAdvancedUpload] = useState(false);
+      const [showAdvancedUpload, setShowAdvancedUpload] = useState(true);
+      const [isUploadingFiles, setIsUploadingFiles] = useState(false);
 
       const [uploadedFiles, setUploadedFiles] = useState([]);
       const [questions, setQuestions] = useState([]);
@@ -745,6 +1022,7 @@
 
       // State Loading
       const [loadingText, setLoadingText] = useState("Menyiapkan misi belajarmu...");
+      const [batchStatus, setBatchStatus] = useState("");
       const [funFactIdx, setFunFactIdx] = useState(0);
       const [countdown, setCountdown] = useState(25);
       const [loadingProgress, setLoadingProgress] = useState(8);
@@ -780,18 +1058,21 @@
       const fxTimerRef = useRef(null);
       const mascotTapTimerRef = useRef(null);
 
-      // --- VARIABEL DERIVAT ---
+      // --- TEMA DINAMIS MENGIKUTI MASKOT ---
       const isDark = theme === 'dark';
-      const bgMain = isDark ? "bg-slate-950" : "bg-gradient-to-br from-indigo-50 via-sky-50 to-purple-50";
-      const cardBg = isDark ? "bg-slate-900 border-slate-800" : "bg-white/95 backdrop-blur-xl border-white/80";
+      const activeMascot = useMemo(() => MASCOTS.find(m => m.id === mascotId) || MASCOTS[0], [mascotId]);
+      const T = activeMascot.theme;
+
+      const bgMain = isDark ? T.bgDark : T.bgLight;
+      const cardBg = isDark ? "bg-slate-900/95 border-slate-800" : "bg-white/95 backdrop-blur-xl border-white/80";
       const subCardBg = isDark ? "bg-slate-800/70 border-slate-700/80" : "bg-slate-50/90 border-slate-200/80";
       const textMain = isDark ? "text-slate-100" : "text-slate-800";
       const textSub = isDark ? "text-slate-400" : "text-slate-500";
+      const accentText = isDark ? T.accentTextDark : T.accentTextLight;
       const inputBg = isDark ? "bg-slate-800 border-slate-700 text-white placeholder-slate-400" : "bg-white border-slate-200 text-slate-800 placeholder-slate-400";
 
       const activeKey = manualKey.trim() !== "" ? manualKey.trim() : apiKey;
       const currentQ = questions.length > 0 ? questions[currentQuestionIndex] : null;
-      const activeMascot = useMemo(() => MASCOTS.find(m => m.id === mascotId) || MASCOTS[0], [mascotId]);
 
       const isAnswered = answers[currentQuestionIndex] !== undefined;
       const selectedOption = isAnswered ? answers[currentQuestionIndex] : null;
@@ -826,7 +1107,6 @@
         'Sulit': isDark ? 'bg-rose-900/50 text-rose-300 border-rose-700/50' : 'bg-rose-100 text-rose-700 border-rose-200'
       };
 
-      // Mood & Ucapan Maskot Otomatis Saat Bermain
       const playingMascotMood = useMemo(() => {
         if (isSpeaking) return 'speaking';
         if (isAnswered) return isCorrectAnswer ? 'happy' : 'encourage';
@@ -864,25 +1144,31 @@
 
       useEffect(() => {
         safeSetStorage('kuis_mascot', mascotId);
-      }, [mascotId]);
+        // Ubah warna status bar browser HP mengikuti tema maskot
+        const metaTheme = document.getElementById('meta-theme-color');
+        if (metaTheme) {
+          metaTheme.setAttribute('content', isDark ? '#020617' : T.metaColor);
+        }
+      }, [mascotId, isDark, T.metaColor]);
 
       useEffect(() => {
         if (gameState === 'loading') {
-          setCountdown(25);
-          setLoadingProgress(10);
+          const estSeconds = config.questionCount > 25 ? 45 : 25;
+          setCountdown(estSeconds);
+          setLoadingProgress(8);
           setFunFactIdx(Math.floor(Math.random() * LOADING_FUN_FACTS.length));
 
           const timerInterval = setInterval(() => {
             setCountdown(prev => (prev <= 1 ? 1 : prev - 1));
-            setLoadingProgress(prev => (prev >= 93 ? 93 : prev + 3.5));
+            setLoadingProgress(prev => (prev >= 94 ? 94 : prev + (config.questionCount > 25 ? 2 : 3.5)));
           }, 1000);
 
           const texts = [
             `${activeMascot.name} menyalakan mesin roket AI...`,
-            uploadedFiles.length > 0 ? "Memindai foto & PDF materimu..." : `Mengambil materi ${config.subject}...`,
+            uploadedFiles.length > 0 ? `Memindai ${uploadedFiles.length} halaman materi...` : `Mengambil materi ${config.subject}...`,
+            "Memverifikasi kebenaran setiap kunci jawaban...",
             config.selectedTopics.length > 0 ? `Fokus topik: ${config.selectedTopics[0]}...` : "Meracik soal seru & menantang...",
             "Mengacak posisi pilihan jawaban...",
-            config.voiceEnabled ? "Menyiapkan studio suara AI..." : "Memeriksa kunci jawaban...",
             "Sedikit lagi meluncur! 🚀"
           ];
           let i = 0;
@@ -890,7 +1176,7 @@
           const textInterval = setInterval(() => {
             i = (i + 1) % texts.length;
             setLoadingText(texts[i]);
-          }, 2600);
+          }, 2700);
 
           const factInterval = setInterval(() => {
             setFunFactIdx(prev => (prev + 1) % LOADING_FUN_FACTS.length);
@@ -902,7 +1188,7 @@
             clearInterval(factInterval);
           };
         }
-      }, [gameState, uploadedFiles.length, config.subject, config.selectedTopics, config.voiceEnabled, activeMascot.name]);
+      }, [gameState, uploadedFiles.length, config.subject, config.selectedTopics, config.questionCount, activeMascot.name]);
 
       useEffect(() => {
         if (isChatOpen && chatEndRef.current) {
@@ -1078,7 +1364,7 @@
         const parts = str.split(/(\*\*.*?\*\*)/g);
         return parts.map((part, index) => {
           if (part.startsWith('**') && part.endsWith('**')) {
-            return <strong key={index} className="font-extrabold text-indigo-600 dark:text-indigo-400">{part.substring(2, part.length - 2)}</strong>;
+            return <strong key={index} className={`font-extrabold ${T.boldText}`}>{part.substring(2, part.length - 2)}</strong>;
           }
           return (
             <span key={index}>
@@ -1207,7 +1493,7 @@
           setIsTtsLoading(false);
           if (err.name === 'AbortError') return;
           if (err.message && err.message.includes("429")) {
-            alert("Kuota suara Gemini sedang penuh (batas per menit). Tunggu sebentar atau ganti ke 'Suara HP (Hemat Kuota)' ya Bolo!");
+            alert("Kuota suara Gemini sedang penuh (batas per menit). Ganti ke 'Suara HP (Gratis & Hemat Kuota)' ya Bolo!");
           } else {
             fallbackTTS();
           }
@@ -1290,33 +1576,50 @@
         } catch (e) {}
       };
 
-      // --- UPLOAD FILE ---
-      const handleFileUpload = (e) => {
-        const files = Array.from(e.target.files);
+      // --- UPLOAD MATERI MAKSIMAL 20 HALAMAN + KOMPRESI OTOMATIS ---
+      const handleFileUpload = async (e) => {
+        const files = Array.from(e.target.files || []);
         if (!files.length) return;
-        if (files.length + uploadedFiles.length > 5) {
-          alert("Maksimal 5 file saja ya Bolo!");
+
+        const remainingSlots = MAX_UPLOAD_FILES - uploadedFiles.length;
+        if (remainingSlots <= 0) {
+          alert(`Maksimal ${MAX_UPLOAD_FILES} halaman/file materi ya Bolo! Hapus sebagian dulu kalau mau ganti.`);
+          if (fileInputRef.current) fileInputRef.current.value = "";
           return;
         }
-        files.forEach(file => {
-          if (file.size > 50 * 1024 * 1024) {
-            alert(`Ukuran file ${file.name} terlalu besar! Maksimal 50MB.`);
-            return;
+
+        let filesToProcess = files;
+        if (files.length > remainingSlots) {
+          alert(`Sisa slot tinggal ${remainingSlots} halaman lagi (maksimal ${MAX_UPLOAD_FILES} halaman). Hanya ${remainingSlots} file pertama yang dimasukkan ya Bolo.`);
+          filesToProcess = files.slice(0, remainingSlots);
+        }
+
+        setIsUploadingFiles(true);
+        const processed = [];
+
+        for (const file of filesToProcess) {
+          try {
+            const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+            if (isPdf) {
+              if (file.size > 20 * 1024 * 1024) {
+                alert(`File PDF "${file.name}" melebihi 20MB. Gunakan file PDF yang lebih ringkas (maks. 20 halaman).`);
+                continue;
+              }
+              const pdfObj = await readPdfFile(file);
+              processed.push(pdfObj);
+            } else if (file.type.startsWith('image/')) {
+              const imgObj = await compressImageFile(file, 1280, 0.74);
+              processed.push(imgObj);
+            }
+          } catch (err) {
+            console.warn("Gagal memproses file:", file.name, err);
           }
-          const isPdf = file.type === 'application/pdf';
-          const reader = new FileReader();
-          reader.onloadend = () => {
-            const base64String = reader.result.split(',')[1];
-            setUploadedFiles(prev => [...prev, {
-              name: file.name,
-              mimeType: file.type,
-              data: base64String,
-              previewUrl: isPdf ? null : reader.result,
-              isPdf
-            }]);
-          };
-          reader.readAsDataURL(file);
-        });
+        }
+
+        if (processed.length > 0) {
+          setUploadedFiles(prev => [...prev, ...processed].slice(0, MAX_UPLOAD_FILES));
+        }
+        setIsUploadingFiles(false);
         if (fileInputRef.current) fileInputRef.current.value = "";
       };
 
@@ -1324,27 +1627,8 @@
         setUploadedFiles(prev => prev.filter((_, idx) => idx !== idxToRemove));
       };
 
-      // --- GENERATE SOAL ---
-      const fetchQuestions = async () => {
-        if (!activeKey.trim()) {
-          setTempKeyInput(manualKey);
-          setIsKeyModalOpen(true);
-          return;
-        }
-
-        setGameState('loading');
-        setErrorMessage("");
-        setShowHint(false);
-        setAnswers({});
-        setFeedbackMessages({});
-        setStreak(0);
-        setFxOverlay(null);
-        setLastAnimatedIdx(null);
-        setMascotCustomLine("");
-        setResultFilter('all');
-        clearAudioCaches();
-
-        const targetCount = config.questionCount;
+      // --- ENGINE PEMBUATAN SOAL AKURASI TINGGI ---
+      const requestQuestionBatch = async (batchCount, existingQuestions = []) => {
         const targetLevel = config.level;
         const isTK = config.grade === 'TK / PAUD';
         const tingkatSekolahStr = isTK ? 'TK / PAUD' : `SD/MI Kelas ${config.grade}`;
@@ -1354,33 +1638,41 @@
           : `Semua soal harus memiliki tingkat kesulitan ${targetLevel.toUpperCase()}.`;
 
         const visualPrompt = config.visualMode
-          ? "MODE VISUAL AKTIF: Gunakan EMOJI atau susunan ikon kreatif di dalam teks soal agar menarik untuk anak (contoh: 🍎🍎 + 🍎 = ?)."
-          : "Gunakan teks yang jelas dan rapi tanpa berlebihan memakai emoji.";
+          ? "MODE VISUAL AKTIF: Gunakan EMOJI atau ikon kreatif secara wajar di dalam teks soal agar menarik untuk anak."
+          : "Gunakan bahasa teks yang jelas, baku untuk anak, dan rapi tanpa emoji berlebihan.";
 
         const topicsPrompt = config.selectedTopics.length > 0
-          ? `FOKUS TOPIK / BAB MATERI WAJIB: ${config.selectedTopics.join(', ')}. Pastikan mayoritas soal membahas topik tersebut.`
+          ? `FOKUS TOPIK / BAB MATERI WAJIB: ${config.selectedTopics.join(', ')}.`
           : "";
 
         const notePrompt = config.specialNote.trim() !== ""
           ? `INSTRUKSI KHUSUS PENGGUNA (PRIORITAS TINGGI): "${config.specialNote}".`
           : "";
 
-        const promptText = `Buat tepat ${targetCount} soal pilihan ganda untuk anak ${tingkatSekolahStr} untuk keperluan ${config.term} mata pelajaran ${config.subject}.
+        const avoidRepeatPrompt = existingQuestions.length > 0
+          ? `JANGAN mengulang soal-soal berikut yang sudah dibuat sebelumnya:\n- ${existingQuestions.map(q => q.question.slice(0, 90)).join('\n- ')}`
+          : "";
+
+        const promptText = `Buat tepat ${batchCount} soal pilihan ganda yang SANGAT AKURAT untuk anak ${tingkatSekolahStr} (${config.term}) mata pelajaran ${config.subject}.
         Tingkat Kesulitan: ${levelPrompt}
         ${topicsPrompt}
         ${visualPrompt}
-        ${isTK ? 'PENTING: Soal untuk anak TK/PAUD harus SANGAT SEDERHANA, singkat, ceria, dan dekat dengan kehidupan sehari-hari.' : ''}
+        ${isTK ? 'PENTING: Soal untuk anak TK/PAUD harus sangat sederhana, pendek, ceria, dan dekat dengan keseharian.' : ''}
         ${uploadedFiles.length > 0
-          ? "SANGAT PENTING: Gunakan materi dari GAMBAR/DOKUMEN PDF YANG DILAMPIRKAN sebagai acuan utama pembuatan soal."
-          : "Sumber acuan: Kurikulum Merdeka / Kemenag terbaru Indonesia."}
+          ? "ATURAN MATERI TERLAMPIR (WAJIB): Baca seluruh halaman foto/PDF yang dilampirkan (maksimal 20 halaman). Ambil pertanyaan, fakta, dan kunci jawaban SECARA AKURAT dari materi terlampir tersebut agar 100% sesuai buku/LKS siswa."
+          : "Sumber acuan: Buku resmi Kurikulum Merdeka / Kemenag / Dikdasmen Muhammadiyah terbaru di Indonesia."}
         ${notePrompt}
+        ${avoidRepeatPrompt}
 
-        ATURAN MUTLAK:
-        - Output WAJIB JSON murni sesuai skema.
-        - Sediakan tepat 4 pilihan jawaban dalam array "options". JANGAN awali teks pilihan dengan huruf "A.", "B.", "C.", atau "D.".
-        - "topic" berisi nama sub-bab/materi singkat dari soal tersebut (2-4 kata).
-        - "hint" berisi 1 kalimat petunjuk tanpa membocorkan jawaban langsung.
-        - "explanation" berisi pembahasan singkat, jelas, dan ramah anak. Boleh pakai **teks tebal** pada kata kunci.`;
+        PROSEDUR WAJIB ANTI-SALAH JAWABAN:
+        1. Di kolom "reasoning", WAJIB verifikasi fakta atau hitung matematika langkah demi langkah SEBELUM menentukan kunci jawaban.
+        2. Pastikan soal hanya memiliki SATU jawaban benar yang mutlak dan tidak ambigu. JANGAN mengarang tanggal, nama tokoh, ayat, atau hasil hitungan.
+        3. Isi "correctAnswer" dengan SATU teks jawaban yang 100% PASTI BENAR sesuai "reasoning".
+        4. Isi "distractors" dengan TEPAT 3 teks pilihan pengecoh yang 100% PASTI SALAH, masuk akal, dan berbeda jelas dari "correctAnswer".
+        5. JANGAN awali teks di "correctAnswer" maupun "distractors" dengan huruf "A.", "B.", "C.", atau "D.".
+        6. Isi "explanation" dengan pembahasan singkat, jelas, ramah anak, dan 100% konsisten dengan "correctAnswer". Boleh pakai **teks tebal** pada kata kunci.
+        7. Isi "hint" dengan 1 kalimat petunjuk tanpa membocorkan jawaban langsung.
+        8. Isi "topic" dengan nama sub-bab singkat (2-4 kata) dan "level" ("Mudah", "Sedang", atau "Sulit").`;
 
         const parts = [{ text: promptText }];
         uploadedFiles.forEach(file => {
@@ -1390,6 +1682,7 @@
         const payload = {
           contents: [{ parts }],
           generationConfig: {
+            temperature: 0.2,
             responseMimeType: "application/json",
             responseSchema: {
               type: "OBJECT",
@@ -1400,14 +1693,18 @@
                     type: "OBJECT",
                     properties: {
                       question: { type: "STRING" },
-                      options: { type: "ARRAY", items: { type: "STRING" } },
-                      correctAnswerIndex: { type: "INTEGER" },
+                      reasoning: { type: "STRING" },
+                      correctAnswer: { type: "STRING" },
+                      distractors: {
+                        type: "ARRAY",
+                        items: { type: "STRING" }
+                      },
                       explanation: { type: "STRING" },
                       hint: { type: "STRING" },
                       level: { type: "STRING" },
                       topic: { type: "STRING" }
                     },
-                    required: ["question", "options", "correctAnswerIndex", "explanation", "hint", "level", "topic"]
+                    required: ["question", "reasoning", "correctAnswer", "distractors", "explanation", "hint", "level", "topic"]
                   }
                 }
               },
@@ -1415,7 +1712,9 @@
             }
           },
           systemInstruction: {
-            parts: [{ text: `Kamu adalah guru ${tingkatSekolahStr} Indonesia yang kreatif, sabar, dan ceria.` }]
+            parts: [{
+              text: `Kamu adalah guru senior ${tingkatSekolahStr} Indonesia sekaligus editor buku pelajaran yang sangat teliti, faktual, dan anti-salah kunci jawaban. Selalu cek ulang kebenaran materi dan hitungan sebelum mengeluarkan jawaban.`
+            }]
           }
         };
 
@@ -1423,10 +1722,10 @@
 
         let responseData = null;
         let lastErrorMsg = "";
-        const delays = [1000, 2000, 4000, 8000];
+        const delays = [1200, 2500, 5000];
         let attempt = 0;
 
-        while (attempt < 4) {
+        while (attempt < 3) {
           try {
             const res = await fetch(url, {
               method: 'POST',
@@ -1435,16 +1734,17 @@
             });
             if (!res.ok) {
               const err = await res.json().catch(() => ({}));
+              const errMsg = err?.error?.message || "";
               if (res.status === 400 || res.status === 401 || res.status === 403) {
-                if (err?.error?.message?.includes('too large') || err?.error?.message?.includes('exceeds')) {
-                  throw new Error("File PDF terlalu besar/tebal. Coba unggah halaman yang lebih sedikit ya.");
+                if (errMsg.toLowerCase().includes('too large') || errMsg.toLowerCase().includes('exceeds') || errMsg.toLowerCase().includes('payload')) {
+                  throw new Error("Total ukuran materi yang diunggah terlalu besar untuk 1 kali kirim. Kurangi sedikit jumlah halaman atau ukuran PDF-nya ya Bolo.");
                 }
                 throw new Error("Akses Ditolak. Pastikan API Key Gemini sudah diisi dengan benar.");
               }
               if (res.status === 429) {
                 throw new Error("Batas kuota gratis Gemini tercapai. Tunggu 1 menit lalu coba lagi ya Bolo!");
               }
-              throw new Error(err?.error?.message || `Gagal menghubungi server (Status: ${res.status})`);
+              throw new Error(errMsg || `Gagal menghubungi server (Status: ${res.status})`);
             }
             responseData = await res.json();
             break;
@@ -1452,42 +1752,116 @@
             lastErrorMsg = e.message;
             if (lastErrorMsg.includes("Akses Ditolak") || lastErrorMsg.includes("terlalu besar") || lastErrorMsg.includes("1 menit")) break;
             attempt++;
-            if (attempt < 4) await new Promise(r => setTimeout(r, delays[attempt - 1]));
+            if (attempt < 3) await new Promise(r => setTimeout(r, delays[attempt - 1]));
           }
         }
 
+        if (!responseData) throw new Error(lastErrorMsg || "Gagal membuat soal. Cek koneksi internet kamu.");
+        const textResponse = responseData.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!textResponse) throw new Error("Balasan AI kosong.");
+
+        let cleanJson = textResponse.trim();
+        if (cleanJson.startsWith('```json')) cleanJson = cleanJson.substring(7);
+        else if (cleanJson.startsWith('```')) cleanJson = cleanJson.substring(3);
+        if (cleanJson.endsWith('```')) cleanJson = cleanJson.substring(0, cleanJson.length - 3);
+
+        const parsedData = JSON.parse(cleanJson.trim());
+        if (!parsedData.questions || !Array.isArray(parsedData.questions)) {
+          throw new Error("Format soal dari AI tidak valid.");
+        }
+
+        const normalized = parsedData.questions
+          .filter(q => q && q.question && q.correctAnswer && Array.isArray(q.distractors))
+          .map(q => {
+            const cleanCorrect = cleanOptionText(q.correctAnswer);
+            const uniqueDistractors = [];
+            const seen = new Set([cleanCorrect.toLowerCase()]);
+
+            for (const d of q.distractors) {
+              const cd = cleanOptionText(d);
+              if (cd && !seen.has(cd.toLowerCase())) {
+                seen.add(cd.toLowerCase());
+                uniqueDistractors.push(cd);
+              }
+              if (uniqueDistractors.length === 3) break;
+            }
+            if (uniqueDistractors.length < 3) return null;
+
+            const options = [cleanCorrect, ...uniqueDistractors];
+            for (let i = options.length - 1; i > 0; i--) {
+              const j = Math.floor(Math.random() * (i + 1));
+              [options[i], options[j]] = [options[j], options[i]];
+            }
+            const correctAnswerIndex = options.indexOf(cleanCorrect);
+            const validLevels = ['Mudah', 'Sedang', 'Sulit'];
+            const normLevel = validLevels.find(l => l.toLowerCase() === String(q.level || '').toLowerCase()) || 'Sedang';
+
+            return {
+              question: String(q.question).trim(),
+              options,
+              correctAnswerIndex,
+              explanation: String(q.explanation || q.reasoning || '').trim(),
+              hint: String(q.hint || '').trim(),
+              level: normLevel,
+              topic: String(q.topic || config.subject).trim()
+            };
+          })
+          .filter(Boolean);
+
+        return normalized;
+      };
+
+      const fetchQuestions = async () => {
+        if (!activeKey.trim()) {
+          setTempKeyInput(manualKey);
+          setIsKeyModalOpen(true);
+          return;
+        }
+
+        setGameState('loading');
+        setErrorMessage("");
+        setBatchStatus("");
+        setShowHint(false);
+        setAnswers({});
+        setFeedbackMessages({});
+        setStreak(0);
+        setFxOverlay(null);
+        setLastAnimatedIdx(null);
+        setMascotCustomLine("");
+        setResultFilter('all');
+        clearAudioCaches();
+
         try {
-          if (!responseData) throw new Error(lastErrorMsg || "Gagal membuat soal. Cek koneksi internet kamu.");
-          const textResponse = responseData.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (!textResponse) throw new Error("Balasan AI kosong.");
+          const totalRequested = config.questionCount;
+          let allQuestions = [];
 
-          let cleanJson = textResponse.trim();
-          if (cleanJson.startsWith('```json')) cleanJson = cleanJson.substring(7);
-          else if (cleanJson.startsWith('```')) cleanJson = cleanJson.substring(3);
-          if (cleanJson.endsWith('```')) cleanJson = cleanJson.substring(0, cleanJson.length - 3);
+          if (totalRequested > 25) {
+            const firstHalf = Math.ceil(totalRequested / 2);
+            const secondHalf = totalRequested - firstHalf;
 
-          const parsedData = JSON.parse(cleanJson.trim());
-          if (!parsedData.questions || parsedData.questions.length === 0) {
-            throw new Error("Daftar soal kosong.");
+            setBatchStatus(`Tahap 1 dari 2 (Menyiapkan ${firstHalf} soal pertama)...`);
+            const batch1 = await requestQuestionBatch(firstHalf, []);
+            allQuestions = [...batch1];
+            setLoadingProgress(55);
+
+            setBatchStatus(`Tahap 2 dari 2 (Menyiapkan ${secondHalf} soal berikutnya)...`);
+            const batch2 = await requestQuestionBatch(secondHalf, allQuestions);
+            allQuestions = [...allQuestions, ...batch2];
+          } else {
+            setBatchStatus(`Menyiapkan & memverifikasi ${totalRequested} soal...`);
+            allQuestions = await requestQuestionBatch(totalRequested, []);
           }
 
-          parsedData.questions.forEach(q => {
-            if (q.options && q.options.length > 0 && typeof q.correctAnswerIndex === 'number') {
-              const correctText = q.options[q.correctAnswerIndex];
-              for (let i = q.options.length - 1; i > 0; i--) {
-                const j = Math.floor(Math.random() * (i + 1));
-                [q.options[i], q.options[j]] = [q.options[j], q.options[i]];
-              }
-              q.correctAnswerIndex = q.options.indexOf(correctText);
-            }
-          });
+          if (allQuestions.length === 0) {
+            throw new Error("Daftar soal kosong. Silakan coba lagi.");
+          }
 
           setLoadingProgress(100);
-          setQuestions(parsedData.questions);
+          setQuestions(allQuestions);
           setCurrentQuestionIndex(0);
           setGameState('playing');
         } catch (error) {
-          setErrorMessage(error.message);
+          setErrorMessage(error.message || "Terjadi kesalahan saat membuat soal.");
           setGameState('error');
         }
       };
@@ -1580,12 +1954,13 @@
 
         Pertanyaan saya: "${textToSend}"
 
-        Jawab dengan bahasa yang sangat ramah anak, singkat, mudah dipahami, pakai contoh sehari-hari, dan gunakan **teks tebal** pada kata penting.`;
+        Jawab dengan bahasa yang sangat ramah anak, singkat, akurat, mudah dipahami, pakai contoh sehari-hari, dan gunakan **teks tebal** pada kata penting.`;
 
         const payload = {
           contents: [{ parts: [{ text: promptText }] }],
+          generationConfig: { temperature: 0.3 },
           systemInstruction: {
-            parts: [{ text: `Kamu adalah ${activeMascot.name} (${activeMascot.title}), teman belajar sekaligus guru ${tingkatSekolahStr} Indonesia yang sabar, penyayang, dan ceria.` }]
+            parts: [{ text: `Kamu adalah ${activeMascot.name} (${activeMascot.title}), teman belajar sekaligus guru ${tingkatSekolahStr} Indonesia yang sabar, akurat, dan ceria.` }]
           }
         };
 
@@ -1612,25 +1987,25 @@
       };
 
       // --- RENDER HEADER TOP BAR ---
-      const renderTopBar = () => (
-        <div className="w-full max-w-4xl mx-auto flex items-center justify-between gap-2 mb-4">
+      const renderTopBar = (maxWidthClass = "max-w-[1440px]") => (
+        <div className={`w-full ${maxWidthClass} mx-auto flex items-center justify-between gap-2 mb-4`}>
           <div className="flex items-center gap-2.5">
             {gameState !== 'config' ? (
               <button
                 onClick={backToHome}
-                className={`w-10 h-10 flex items-center justify-center rounded-xl border shadow-sm active:scale-95 transition-all ${isDark ? 'bg-slate-800 border-slate-700 text-white hover:bg-slate-700' : 'bg-white border-slate-200 text-indigo-600 hover:bg-indigo-50'}`}
+                className={`w-10 h-10 flex items-center justify-center rounded-xl border shadow-sm active:scale-95 transition-all ${isDark ? 'bg-slate-800 border-slate-700 text-white hover:bg-slate-700' : `bg-white border-slate-200 ${T.homeBtnLight}`}`}
                 title="Kembali ke Beranda"
               >
                 <i className="fas fa-home"></i>
               </button>
             ) : (
               <div className="flex items-center gap-2.5">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white shadow-md">
+                <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${T.logoGradient} flex items-center justify-center text-white shadow-md transition-all duration-300`}>
                   <i className="fas fa-rocket text-lg"></i>
                 </div>
                 <div>
                   <h1 className={`font-black text-lg leading-none ${textMain}`}>Kuis Petualangan</h1>
-                  <p className={`text-[11px] font-semibold mt-0.5 ${textSub}`}>Kurikulum Merdeka • TK & SD</p>
+                  <p className={`text-[11px] font-semibold mt-0.5 ${textSub}`}>Kurikulum Merdeka • Tema {activeMascot.themeName}</p>
                 </div>
               </div>
             )}
@@ -1642,7 +2017,7 @@
                 onClick={() => setConfig(prev => ({ ...prev, voiceEnabled: !prev.voiceEnabled }))}
                 className={`px-3 h-10 rounded-xl border text-xs font-bold flex items-center gap-1.5 shadow-sm active:scale-95 transition-all ${
                   config.voiceEnabled
-                    ? (isDark ? 'bg-sky-900/50 border-sky-700 text-sky-300' : 'bg-sky-50 border-sky-200 text-sky-700')
+                    ? (isDark ? T.badgeDark : T.badgeLight)
                     : (isDark ? 'bg-slate-800 border-slate-700 text-slate-400' : 'bg-white border-slate-200 text-slate-500')
                 }`}
                 title="Aktifkan / Matikan Fitur Bacakan Soal"
@@ -1658,7 +2033,7 @@
                 className={`px-3 h-10 rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-sm active:scale-95 transition-all ${
                   manualKey
                     ? (isDark ? 'bg-emerald-900/50 text-emerald-300 border border-emerald-700' : 'bg-emerald-50 text-emerald-700 border border-emerald-200')
-                    : 'bg-orange-500 text-white animate-pulse'
+                    : 'bg-rose-500 text-white animate-pulse'
                 }`}
               >
                 <i className="fas fa-key"></i>
@@ -1669,7 +2044,7 @@
             <button
               onClick={toggleTheme}
               className={`w-10 h-10 flex items-center justify-center rounded-xl border shadow-sm active:scale-95 transition-all ${isDark ? 'bg-slate-800 border-slate-700 text-amber-400' : 'bg-white border-slate-200 text-amber-500'}`}
-              title="Ganti Tema"
+              title="Ganti Mode Gelap / Terang"
             >
               <i className={`fas ${isDark ? 'fa-moon' : 'fa-sun'}`}></i>
             </button>
@@ -1716,7 +2091,7 @@
                     <button
                       key={quickQ}
                       onClick={() => handleAskAI(quickQ)}
-                      className={`px-3 py-1.5 rounded-full text-xs font-bold border active:scale-95 transition-all ${isDark ? 'bg-indigo-900/40 border-indigo-700 text-indigo-300' : 'bg-indigo-50 border-indigo-200 text-indigo-700'}`}
+                      className={`px-3 py-1.5 rounded-full text-xs font-bold border active:scale-95 transition-all ${isDark ? T.quickChipDark : T.quickChipLight}`}
                     >
                       {quickQ}
                     </button>
@@ -1733,7 +2108,7 @@
                   )}
                   <div className={`px-4 py-3 rounded-2xl max-w-[85%] text-xs md:text-sm shadow-sm leading-relaxed ${
                     msg.role === 'user'
-                      ? 'bg-indigo-600 text-white rounded-br-none'
+                      ? `${T.chatUserBubble} rounded-br-none`
                       : (isDark ? 'bg-slate-800 text-slate-200 rounded-bl-none' : 'bg-white text-slate-700 border border-slate-100 rounded-bl-none')
                   }`}>
                     {formatText(msg.text)}
@@ -1747,7 +2122,7 @@
                     {renderMascot({ id: activeMascot.id, mood: 'thinking', size: 32 })}
                   </div>
                   <div className={`px-4 py-3 rounded-2xl rounded-bl-none text-xs font-semibold ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-white border border-slate-100 text-slate-600'}`}>
-                    <i className="fas fa-spinner fa-spin mr-2 text-indigo-500"></i> {activeMascot.name} sedang mengetik...
+                    <i className={`fas fa-spinner fa-spin mr-2 ${T.accentIcon}`}></i> {activeMascot.name} sedang mengetik...
                   </div>
                 </div>
               )}
@@ -1763,12 +2138,12 @@
                   onKeyDown={e => e.key === 'Enter' && handleAskAI()}
                   placeholder={`Tanya ke ${activeMascot.name}...`}
                   disabled={isChatLoading}
-                  className={`flex-1 px-4 py-2.5 rounded-xl border text-sm outline-none focus:ring-2 focus:ring-indigo-400 ${inputBg}`}
+                  className={`flex-1 px-4 py-2.5 rounded-xl border text-sm outline-none focus:ring-2 ${T.ringFocus} ${inputBg}`}
                 />
                 <button
                   onClick={() => handleAskAI()}
                   disabled={isChatLoading || !chatInput.trim()}
-                  className={`px-4 py-2.5 rounded-xl font-extrabold text-sm transition-all ${!chatInput.trim() || isChatLoading ? 'bg-slate-300 text-slate-500' : 'bg-indigo-600 text-white active:scale-95'}`}
+                  className={`px-4 py-2.5 rounded-xl font-extrabold text-sm transition-all ${!chatInput.trim() || isChatLoading ? 'bg-slate-300 text-slate-500' : `${T.btnPrimary} active:scale-95`}`}
                 >
                   <i className="fas fa-paper-plane"></i>
                 </button>
@@ -1779,373 +2154,437 @@
       );
 
       // ==========================================
-      // 1. HALAMAN KONFIGURASI & PILIH MASKOT
+      // 1. HALAMAN KONFIGURASI (TEMA DINAMIS + FULL PC & HP)
       // ==========================================
       if (gameState === 'config') {
         return (
-          <div className={`min-h-screen ${bgMain} px-3 pt-4 pb-28 md:p-6 transition-colors duration-300`}>
-            {renderTopBar()}
+          <div className={`min-h-screen ${bgMain} px-3 pt-4 md:px-6 md:pt-5 lg:px-8 pb-36 transition-colors duration-500`}>
+            {renderTopBar("max-w-[1440px]")}
 
-            <div className="w-full max-w-4xl mx-auto space-y-4">
+            <div className="w-full max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start">
 
-              {/* KARTU PILIH MASKOT TEMAN BELAJAR */}
-              <div className={`${cardBg} border rounded-3xl p-4 md:p-5 shadow-sm overflow-hidden relative`}>
-                <div className="flex items-center gap-3.5 mb-3.5">
-                  <div className={`w-16 h-16 rounded-2xl bg-gradient-to-br ${activeMascot.colorClass} p-1.5 flex items-center justify-center shadow-md shrink-0`}>
-                    {renderMascot({ id: activeMascot.id, mood: 'happy', size: 56 })}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <span className={`text-[11px] font-extrabold uppercase tracking-wider ${isDark ? 'text-indigo-400' : 'text-indigo-600'}`}>
-                      Teman Belajarmu: {activeMascot.name} ({activeMascot.title})
+              {/* === KOLOM KIRI PC (7 KOLOM): KELAS & EKSPLORASI MATERI === */}
+              <div className="lg:col-span-7 space-y-4">
+
+                {/* STEP 1: PILIH JENJANG / KELAS */}
+                <div className={`${cardBg} border rounded-3xl p-4 md:p-5 shadow-sm transition-colors duration-300`}>
+                  <div className="flex items-center justify-between mb-3">
+                    <span className={`text-xs font-extrabold uppercase tracking-wider flex items-center gap-2 ${accentText}`}>
+                      <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] ${T.stepBadge}`}>1</span>
+                      Pilih Kelas
                     </span>
-                    <div className={`mt-1 px-3 py-2 rounded-2xl rounded-tl-none text-xs font-bold leading-snug border ${subCardBg} ${textMain}`}>
-                      {activeMascot.greeting}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Picker 4 Maskot */}
-                <div className="grid grid-cols-4 gap-2">
-                  {MASCOTS.map(m => {
-                    const selected = mascotId === m.id;
-                    return (
-                      <button
-                        key={m.id}
-                        onClick={() => setMascotId(m.id)}
-                        className={`p-2 rounded-2xl border-2 flex flex-col items-center gap-1 transition-all active:scale-95 ${
-                          selected
-                            ? (isDark ? 'bg-indigo-900/50 border-indigo-400 shadow-md' : 'bg-indigo-50 border-indigo-500 shadow-sm')
-                            : (isDark ? 'bg-slate-800/60 border-slate-700 opacity-75 hover:opacity-100' : 'bg-slate-50 border-slate-200 opacity-80 hover:opacity-100')
-                        }`}
-                      >
-                        {renderMascot({ id: m.id, mood: selected ? 'happy' : 'idle', size: 42 })}
-                        <span className={`text-[11px] font-extrabold ${selected ? (isDark ? 'text-white' : 'text-indigo-700') : textSub}`}>
-                          {m.name}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* STEP 1: PILIH JENJANG / KELAS */}
-              <div className={`${cardBg} border rounded-3xl p-4 md:p-5 shadow-sm`}>
-                <div className="flex items-center justify-between mb-3">
-                  <span className={`text-xs font-extrabold uppercase tracking-wider flex items-center gap-2 ${isDark ? 'text-indigo-400' : 'text-indigo-600'}`}>
-                    <span className="w-5 h-5 rounded-full bg-indigo-500 text-white flex items-center justify-center text-[10px]">1</span>
-                    Pilih Kelas
-                  </span>
-                  <span className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-indigo-50 text-indigo-700'}`}>
-                    {config.grade === 'TK / PAUD' ? 'TK / PAUD' : `Kelas ${config.grade} SD/MI`}
-                  </span>
-                </div>
-                <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
-                  {GRADES.map(g => {
-                    const active = config.grade === g;
-                    return (
-                      <button
-                        key={g}
-                        onClick={() => handleGradeChange(g)}
-                        className={`shrink-0 px-4 py-2.5 rounded-2xl font-extrabold text-sm transition-all active:scale-95 border-2 ${
-                          active
-                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-md shadow-indigo-500/25'
-                            : (isDark ? 'bg-slate-800 border-slate-700 text-slate-300 hover:border-slate-600' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-indigo-50')
-                        }`}
-                      >
-                        {g === 'TK / PAUD' ? '🎈 TK / PAUD' : `Kelas ${g}`}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* STEP 2: EKSPLORASI MATA PELAJARAN & TOPIK */}
-              <div className={`${cardBg} border rounded-3xl p-4 md:p-5 shadow-sm`}>
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
-                  <span className={`text-xs font-extrabold uppercase tracking-wider flex items-center gap-2 ${isDark ? 'text-indigo-400' : 'text-indigo-600'}`}>
-                    <span className="w-5 h-5 rounded-full bg-indigo-500 text-white flex items-center justify-center text-[10px]">2</span>
-                    Eksplorasi Mata Pelajaran & Materi
-                  </span>
-                  <div className="relative w-full sm:w-56">
-                    <i className="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400"></i>
-                    <input
-                      type="text"
-                      value={subjectSearch}
-                      onChange={e => {
-                        setSubjectSearch(e.target.value);
-                        if (e.target.value.trim()) setSubjectCategory('Semua');
-                      }}
-                      placeholder="Cari mapel atau bab..."
-                      className={`w-full pl-8 pr-8 py-2 rounded-xl border text-xs font-semibold outline-none focus:ring-2 focus:ring-indigo-400 ${inputBg}`}
-                    />
-                    {subjectSearch && (
-                      <button onClick={() => setSubjectSearch('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
-                        <i className="fas fa-times-circle text-xs"></i>
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex gap-1.5 overflow-x-auto no-scrollbar mb-3 pb-0.5">
-                  {CATEGORIES.map(cat => (
-                    <button
-                      key={cat}
-                      onClick={() => setSubjectCategory(cat)}
-                      className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                        subjectCategory === cat
-                          ? (isDark ? 'bg-indigo-500 text-white' : 'bg-slate-800 text-white')
-                          : (isDark ? 'bg-slate-800 text-slate-400 hover:text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200')
-                      }`}
-                    >
-                      {cat}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 max-h-52 overflow-y-auto pr-1">
-                  {filteredSubjects.map(subj => {
-                    const active = config.subject === subj.name;
-                    return (
-                      <button
-                        key={subj.name}
-                        onClick={() => handleSelectSubject(subj.name)}
-                        className={`p-2.5 rounded-2xl border-2 text-left transition-all active:scale-95 flex items-center gap-2 ${
-                          active
-                            ? (isDark ? 'bg-indigo-900/60 border-indigo-400 text-white' : 'bg-indigo-50 border-indigo-500 text-indigo-900 shadow-sm')
-                            : (isDark ? 'bg-slate-800/70 border-slate-700/80 text-slate-300 hover:border-slate-600' : 'bg-white border-slate-200/80 text-slate-700 hover:border-indigo-200')
-                        }`}
-                      >
-                        <span className="text-xl shrink-0">{subj.icon}</span>
-                        <span className="text-xs font-bold leading-tight line-clamp-2">{subj.name}</span>
-                      </button>
-                    );
-                  })}
-                  {filteredSubjects.length === 0 && (
-                    <p className={`col-span-full text-center py-4 text-xs font-semibold ${textSub}`}>Mapel tidak ditemukan.</p>
-                  )}
-                </div>
-
-                <div className={`mt-4 p-3.5 rounded-2xl border ${subCardBg}`}>
-                  <div className="flex items-center justify-between mb-2">
-                    <span className={`text-xs font-extrabold flex items-center gap-1.5 ${textMain}`}>
-                      <i className="fas fa-compass text-indigo-500"></i>
-                      Fokus Topik / Bab ({activeSubjectObj.icon} {config.subject})
+                    <span className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${isDark ? T.pillDark : T.pillLight}`}>
+                      {config.grade === 'TK / PAUD' ? 'TK / PAUD' : `Kelas ${config.grade} SD/MI`}
                     </span>
-                    {config.selectedTopics.length > 0 && (
-                      <button
-                        onClick={() => setConfig(prev => ({ ...prev, selectedTopics: [] }))}
-                        className="text-[11px] font-bold text-rose-500 hover:underline"
-                      >
-                        Reset ({config.selectedTopics.length})
-                      </button>
-                    )}
                   </div>
-                  <p className={`text-[11px] mb-2.5 ${textSub}`}>
-                    Ketuk topik di bawah jika ingin fokus ke materi tertentu (boleh pilih lebih dari satu):
-                  </p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {activeSubjectObj.topics.map(topic => {
-                      const selected = config.selectedTopics.includes(topic);
+                  <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1 flex-nowrap md:flex-wrap">
+                    {GRADES.map(g => {
+                      const active = config.grade === g;
                       return (
                         <button
-                          key={topic}
-                          onClick={() => toggleTopic(topic)}
-                          className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-all active:scale-95 flex items-center gap-1.5 ${
-                            selected
-                              ? 'bg-emerald-500 border-emerald-500 text-white shadow-sm'
-                              : (isDark ? 'bg-slate-800 border-slate-600 text-slate-300 hover:border-indigo-400' : 'bg-white border-slate-200 text-slate-700 hover:border-indigo-300')
+                          key={g}
+                          onClick={() => handleGradeChange(g)}
+                          className={`shrink-0 px-4 py-2.5 rounded-2xl font-extrabold text-sm transition-all active:scale-95 border-2 ${
+                            active
+                              ? `${T.btnSolid} shadow-md`
+                              : (isDark ? `bg-slate-800 border-slate-700 text-slate-300 ${T.hoverDark}` : `bg-slate-50 border-slate-200 text-slate-600 ${T.hoverLight}`)
                           }`}
                         >
-                          {selected && <i className="fas fa-check text-[10px]"></i>}
-                          {topic}
+                          {g === 'TK / PAUD' ? '🎈 TK / PAUD' : `Kelas ${g}`}
                         </button>
                       );
                     })}
                   </div>
                 </div>
-              </div>
 
-              {/* STEP 3: PENGATURAN KUIS & FITUR SUARA */}
-              <div className={`${cardBg} border rounded-3xl p-4 md:p-5 shadow-sm space-y-4`}>
-                <span className={`text-xs font-extrabold uppercase tracking-wider flex items-center gap-2 ${isDark ? 'text-indigo-400' : 'text-indigo-600'}`}>
-                  <span className="w-5 h-5 rounded-full bg-indigo-500 text-white flex items-center justify-center text-[10px]">3</span>
-                  Pengaturan Soal & Suara
-                </span>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div>
-                    <label className={`block text-xs font-bold mb-1.5 ${textSub}`}>Periode Ujian</label>
-                    <select
-                      value={config.term}
-                      onChange={e => setConfig({ ...config, term: e.target.value })}
-                      className={`w-full p-2.5 rounded-xl border text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-400 ${inputBg}`}
-                    >
-                      {TERMS.map(t => <option key={t} value={t}>{t}</option>)}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className={`block text-xs font-bold mb-1.5 ${textSub}`}>Tingkat Kesulitan</label>
-                    <select
-                      value={config.level}
-                      onChange={e => setConfig({ ...config, level: e.target.value })}
-                      className={`w-full p-2.5 rounded-xl border text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-400 ${inputBg}`}
-                    >
-                      {LEVELS.map(l => <option key={l} value={l}>{l === 'Campuran' ? '🎲 Campuran' : `Level ${l}`}</option>)}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className={`block text-xs font-bold mb-1.5 ${textSub}`}>Jumlah Soal</label>
-                    <select
-                      value={config.questionCount}
-                      onChange={e => setConfig({ ...config, questionCount: parseInt(e.target.value, 10) })}
-                      className={`w-full p-2.5 rounded-xl border text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-400 ${inputBg}`}
-                    >
-                      {QUESTION_COUNTS.map(c => <option key={c} value={c}>{c} Soal</option>)}
-                    </select>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  <div className={`p-3.5 rounded-2xl border-2 transition-all ${config.voiceEnabled ? (isDark ? 'bg-sky-900/25 border-sky-500/70' : 'bg-sky-50/80 border-sky-300') : subCardBg}`}>
-                    <div
-                      onClick={() => setConfig({ ...config, voiceEnabled: !config.voiceEnabled })}
-                      className="flex items-center justify-between cursor-pointer"
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${config.voiceEnabled ? 'bg-sky-500 text-white shadow-sm' : (isDark ? 'bg-slate-700 text-slate-400' : 'bg-slate-200 text-slate-500')}`}>
-                          <i className={`fas ${config.voiceEnabled ? 'fa-volume-up' : 'fa-volume-mute'} text-lg`}></i>
-                        </div>
-                        <div>
-                          <h3 className={`font-extrabold text-sm ${textMain}`}>Fitur Bacakan Soal</h3>
-                          <p className={`text-[11px] ${textSub}`}>Tersedia untuk semua kelas (TK - 6)</p>
-                        </div>
-                      </div>
-                      <div className={`w-12 h-6 rounded-full p-0.5 transition-colors shrink-0 ${config.voiceEnabled ? 'bg-sky-500' : (isDark ? 'bg-slate-600' : 'bg-slate-300')}`}>
-                        <div className={`w-5 h-5 rounded-full bg-white shadow-sm transform transition-transform ${config.voiceEnabled ? 'translate-x-6' : 'translate-x-0'}`}></div>
-                      </div>
+                {/* STEP 2: EKSPLORASI MATA PELAJARAN & TOPIK */}
+                <div className={`${cardBg} border rounded-3xl p-4 md:p-5 shadow-sm transition-colors duration-300`}>
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                    <span className={`text-xs font-extrabold uppercase tracking-wider flex items-center gap-2 ${accentText}`}>
+                      <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] ${T.stepBadge}`}>2</span>
+                      Eksplorasi Mata Pelajaran & Materi
+                    </span>
+                    <div className="relative w-full sm:w-64">
+                      <i className="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400"></i>
+                      <input
+                        type="text"
+                        value={subjectSearch}
+                        onChange={e => {
+                          setSubjectSearch(e.target.value);
+                          if (e.target.value.trim()) setSubjectCategory('Semua');
+                        }}
+                        placeholder="Cari mapel atau bab..."
+                        className={`w-full pl-8 pr-8 py-2 rounded-xl border text-xs font-semibold outline-none focus:ring-2 ${T.ringFocus} ${inputBg}`}
+                      />
+                      {subjectSearch && (
+                        <button onClick={() => setSubjectSearch('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                          <i className="fas fa-times-circle text-xs"></i>
+                        </button>
+                      )}
                     </div>
+                  </div>
 
-                    {config.voiceEnabled && (
-                      <div className="mt-3 pt-3 border-t border-sky-200/50 dark:border-sky-800/50 animate-fade-in">
-                        <label className={`block text-[11px] font-bold mb-1 ${textSub}`}>Pilih Karakter Suara:</label>
-                        <select
-                          value={config.voice}
-                          onChange={e => setConfig({ ...config, voice: e.target.value })}
-                          className={`w-full p-2 rounded-xl border text-xs font-bold outline-none ${inputBg}`}
+                  <div className="flex gap-1.5 overflow-x-auto no-scrollbar mb-3 pb-0.5">
+                    {CATEGORIES.map(cat => (
+                      <button
+                        key={cat}
+                        onClick={() => setSubjectCategory(cat)}
+                        className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                          subjectCategory === cat
+                            ? (isDark ? T.catActiveDark : T.catActiveLight)
+                            : (isDark ? 'bg-slate-800 text-slate-400 hover:text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200')
+                        }`}
+                      >
+                        {cat}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2 max-h-60 lg:max-h-72 overflow-y-auto pr-1">
+                    {filteredSubjects.map(subj => {
+                      const active = config.subject === subj.name;
+                      return (
+                        <button
+                          key={subj.name}
+                          onClick={() => handleSelectSubject(subj.name)}
+                          className={`p-2.5 rounded-2xl border-2 text-left transition-all active:scale-95 flex items-center gap-2 ${
+                            active
+                              ? (isDark ? T.selectedCardDark : T.selectedCardLight)
+                              : (isDark ? `bg-slate-800/70 border-slate-700/80 text-slate-300 ${T.hoverSimpleDark}` : `bg-white border-slate-200/80 text-slate-700 ${T.hoverSimpleLight}`)
+                          }`}
                         >
-                          {VOICES.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
-                        </select>
-                      </div>
+                          <span className="text-xl shrink-0">{subj.icon}</span>
+                          <span className="text-xs font-bold leading-tight line-clamp-2">{subj.name}</span>
+                        </button>
+                      );
+                    })}
+                    {filteredSubjects.length === 0 && (
+                      <p className={`col-span-full text-center py-4 text-xs font-semibold ${textSub}`}>Mapel tidak ditemukan.</p>
                     )}
                   </div>
 
-                  <div
-                    onClick={() => setConfig({ ...config, visualMode: !config.visualMode })}
-                    className={`p-3.5 rounded-2xl border-2 cursor-pointer transition-all flex items-center justify-between self-start ${config.visualMode ? (isDark ? 'bg-emerald-900/25 border-emerald-500/70' : 'bg-emerald-50/80 border-emerald-300') : subCardBg}`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${config.visualMode ? 'bg-emerald-500 text-white shadow-sm' : (isDark ? 'bg-slate-700 text-slate-400' : 'bg-slate-200 text-slate-500')}`}>
-                        <i className="fas fa-icons text-lg"></i>
-                      </div>
-                      <div>
-                        <h3 className={`font-extrabold text-sm ${textMain}`}>Mode Visual (Emoji)</h3>
-                        <p className={`text-[11px] ${textSub}`}>Soal lebih seru pakai ikon & emoji</p>
-                      </div>
+                  <div className={`mt-4 p-3.5 rounded-2xl border ${subCardBg}`}>
+                    <div className="flex items-center justify-between mb-2">
+                      <span className={`text-xs font-extrabold flex items-center gap-1.5 ${textMain}`}>
+                        <i className={`fas fa-compass ${T.accentIcon}`}></i>
+                        Fokus Topik / Bab ({activeSubjectObj.icon} {config.subject})
+                      </span>
+                      {config.selectedTopics.length > 0 && (
+                        <button
+                          onClick={() => setConfig(prev => ({ ...prev, selectedTopics: [] }))}
+                          className="text-[11px] font-bold text-rose-500 hover:underline"
+                        >
+                          Reset ({config.selectedTopics.length})
+                        </button>
+                      )}
                     </div>
-                    <div className={`w-12 h-6 rounded-full p-0.5 transition-colors shrink-0 ${config.visualMode ? 'bg-emerald-500' : (isDark ? 'bg-slate-600' : 'bg-slate-300')}`}>
-                      <div className={`w-5 h-5 rounded-full bg-white shadow-sm transform transition-transform ${config.visualMode ? 'translate-x-6' : 'translate-x-0'}`}></div>
+                    <p className={`text-[11px] mb-2.5 ${textSub}`}>
+                      Ketuk topik di bawah jika ingin fokus ke materi tertentu (boleh pilih lebih dari satu):
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {activeSubjectObj.topics.map(topic => {
+                        const selected = config.selectedTopics.includes(topic);
+                        return (
+                          <button
+                            key={topic}
+                            onClick={() => toggleTopic(topic)}
+                            className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-all active:scale-95 flex items-center gap-1.5 ${
+                              selected
+                                ? T.topicActive
+                                : (isDark ? `bg-slate-800 border-slate-600 text-slate-300 ${T.hoverSimpleDark}` : `bg-white border-slate-200 text-slate-700 ${T.hoverSimpleLight}`)
+                            }`}
+                          >
+                            {selected && <i className="fas fa-check text-[10px]"></i>}
+                            {topic}
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                 </div>
               </div>
 
-              {/* STEP 4: UPLOAD MATERI & PESAN KHUSUS */}
-              <div className={`${cardBg} border rounded-3xl overflow-hidden shadow-sm`}>
-                <button
-                  onClick={() => setShowAdvancedUpload(!showAdvancedUpload)}
-                  className="w-full p-4 md:p-5 flex items-center justify-between text-left"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <span className="w-7 h-7 rounded-xl bg-purple-100 dark:bg-purple-900/50 text-purple-600 dark:text-purple-300 flex items-center justify-center text-xs">
-                      <i className="fas fa-file-upload"></i>
-                    </span>
-                    <div>
-                      <h3 className={`text-sm font-extrabold ${textMain}`}>
-                        Upload Foto/PDF Materi & Catatan Khusus
-                        {(uploadedFiles.length > 0 || config.specialNote.trim()) && (
-                          <span className="ml-2 px-2 py-0.5 text-[10px] rounded-full bg-indigo-500 text-white">Aktif</span>
-                        )}
-                      </h3>
-                      <p className={`text-[11px] ${textSub}`}>Opsional • Buat soal langsung dari foto LKS / buku catatan</p>
+              {/* === KOLOM KANAN PC (5 KOLOM): MASKOT & TEMA, PENGATURAN, UPLOAD === */}
+              <div className="lg:col-span-5 space-y-4">
+
+                {/* KARTU PILIH MASKOT + TEMA WARNA */}
+                <div className={`${cardBg} border rounded-3xl p-4 md:p-5 shadow-sm overflow-hidden relative transition-colors duration-300`}>
+                  <div className="flex items-center gap-3.5 mb-3.5">
+                    <div className={`w-16 h-16 rounded-2xl bg-gradient-to-br ${activeMascot.colorClass} p-1.5 flex items-center justify-center shadow-md shrink-0 transition-all duration-300`}>
+                      {renderMascot({ id: activeMascot.id, mood: 'happy', size: 54 })}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <span className={`text-[11px] font-extrabold uppercase tracking-wider ${accentText}`}>
+                        Teman Belajar: {activeMascot.name} • Tema {activeMascot.themeName}
+                      </span>
+                      <div className={`mt-1 px-3 py-2 rounded-2xl rounded-tl-none text-xs font-bold leading-snug border ${subCardBg} ${textMain}`}>
+                        {activeMascot.greeting}
+                      </div>
                     </div>
                   </div>
-                  <i className={`fas fa-chevron-down text-xs transition-transform ${showAdvancedUpload ? 'rotate-180' : ''} ${textSub}`}></i>
-                </button>
 
-                {showAdvancedUpload && (
-                  <div className="px-4 pb-4 md:px-5 md:pb-5 space-y-3 border-t border-slate-100 dark:border-slate-800 pt-4 animate-fade-in">
+                  {/* Picker 4 Maskot dengan indikator warna tema */}
+                  <div className="grid grid-cols-4 gap-2">
+                    {MASCOTS.map(m => {
+                      const selected = mascotId === m.id;
+                      return (
+                        <button
+                          key={m.id}
+                          onClick={() => setMascotId(m.id)}
+                          className={`p-2 rounded-2xl border-2 flex flex-col items-center gap-1 transition-all active:scale-95 ${
+                            selected
+                              ? (isDark ? m.theme.selectedCardDark : m.theme.selectedCardLight)
+                              : (isDark ? 'bg-slate-800/60 border-slate-700 opacity-75 hover:opacity-100' : 'bg-slate-50 border-slate-200 opacity-85 hover:opacity-100')
+                          }`}
+                        >
+                          {renderMascot({ id: m.id, mood: selected ? 'happy' : 'idle', size: 40 })}
+                          <span className={`text-[11px] font-extrabold leading-none ${selected ? (isDark ? 'text-white' : m.theme.selectedLabelLight) : textSub}`}>
+                            {m.name}
+                          </span>
+                          <span className="flex items-center gap-1 text-[9px] font-bold opacity-80">
+                            <span className={`w-2 h-2 rounded-full ${m.dotClass}`}></span>
+                            <span className={selected ? (isDark ? 'text-slate-200' : m.theme.selectedLabelLight) : textSub}>{m.themeName}</span>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* STEP 3: PENGATURAN KUIS & FITUR SUARA */}
+                <div className={`${cardBg} border rounded-3xl p-4 md:p-5 shadow-sm space-y-3.5 transition-colors duration-300`}>
+                  <span className={`text-xs font-extrabold uppercase tracking-wider flex items-center gap-2 ${accentText}`}>
+                    <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] ${T.stepBadge}`}>3</span>
+                    Pengaturan Soal & Suara
+                  </span>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                     <div>
-                      <input type="file" accept="image/*,application/pdf" multiple onChange={handleFileUpload} className="hidden" id="file-upload" ref={fileInputRef} />
-                      <label htmlFor="file-upload" className={`cursor-pointer w-full border-2 border-dashed rounded-2xl p-4 flex flex-col items-center justify-center gap-1.5 transition-all ${isDark ? 'border-slate-700 bg-slate-800/50 hover:border-indigo-400' : 'border-indigo-200 bg-indigo-50/50 hover:bg-indigo-50'}`}>
-                        <i className="fas fa-cloud-upload-alt text-2xl text-indigo-500"></i>
-                        <span className={`text-xs font-extrabold ${textMain}`}>Pilih Foto Buku / File PDF (Maks. 5)</span>
-                        <span className={`text-[11px] ${textSub}`}>AI akan membaca isi foto/PDF lalu membuatkan soalnya</span>
-                      </label>
+                      <label className={`block text-[11px] font-bold mb-1 ${textSub}`}>Periode Ujian</label>
+                      <select
+                        value={config.term}
+                        onChange={e => setConfig({ ...config, term: e.target.value })}
+                        className={`w-full p-2.5 rounded-xl border text-xs md:text-sm font-bold outline-none focus:ring-2 ${T.ringFocus} ${inputBg}`}
+                      >
+                        {TERMS.map(t => <option key={t} value={t}>{t}</option>)}
+                      </select>
                     </div>
 
-                    {uploadedFiles.length > 0 && (
-                      <div className="flex flex-wrap gap-2">
-                        {uploadedFiles.map((file, idx) => (
-                          <div key={idx} className={`relative flex items-center gap-2 px-2.5 py-1.5 rounded-xl border ${subCardBg}`}>
-                            {file.isPdf ? (
-                              <i className="fas fa-file-pdf text-rose-500"></i>
-                            ) : (
-                              <img src={file.previewUrl} alt="Preview" className="w-7 h-7 rounded-lg object-cover" />
-                            )}
-                            <span className={`text-xs font-bold max-w-[120px] truncate ${textMain}`}>{file.name}</span>
-                            <button onClick={() => removeFile(idx)} className="text-rose-500 hover:text-rose-600 ml-1">
-                              <i className="fas fa-times-circle"></i>
+                    <div>
+                      <label className={`block text-[11px] font-bold mb-1 ${textSub}`}>Kesulitan</label>
+                      <select
+                        value={config.level}
+                        onChange={e => setConfig({ ...config, level: e.target.value })}
+                        className={`w-full p-2.5 rounded-xl border text-xs md:text-sm font-bold outline-none focus:ring-2 ${T.ringFocus} ${inputBg}`}
+                      >
+                        {LEVELS.map(l => <option key={l} value={l}>{l === 'Campuran' ? '🎲 Campuran' : `Level ${l}`}</option>)}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className={`block text-[11px] font-bold mb-1 ${textSub}`}>Jumlah Soal</label>
+                      <select
+                        value={config.questionCount}
+                        onChange={e => setConfig({ ...config, questionCount: parseInt(e.target.value, 10) })}
+                        className={`w-full p-2.5 rounded-xl border text-xs md:text-sm font-bold outline-none focus:ring-2 ${T.ringFocus} ${inputBg}`}
+                      >
+                        {QUESTION_COUNTS.map(c => <option key={c} value={c}>{c} Soal</option>)}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div className={`p-3 rounded-2xl border-2 transition-all ${config.voiceEnabled ? (isDark ? T.switchCardDark : T.switchCardLight) : subCardBg}`}>
+                      <div
+                        onClick={() => setConfig({ ...config, voiceEnabled: !config.voiceEnabled })}
+                        className="flex items-center justify-between cursor-pointer gap-2"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${config.voiceEnabled ? T.switchIconOn : (isDark ? 'bg-slate-700 text-slate-400' : 'bg-slate-200 text-slate-500')}`}>
+                            <i className={`fas ${config.voiceEnabled ? 'fa-volume-up' : 'fa-volume-mute'}`}></i>
+                          </div>
+                          <div className="min-w-0">
+                            <h3 className={`font-extrabold text-xs md:text-sm truncate ${textMain}`}>Bacakan Soal</h3>
+                            <p className={`text-[10px] truncate ${textSub}`}>Semua kelas (TK - 6)</p>
+                          </div>
+                        </div>
+                        <div className={`w-11 h-6 rounded-full p-0.5 transition-colors shrink-0 ${config.voiceEnabled ? T.switchTrackOn : (isDark ? 'bg-slate-600' : 'bg-slate-300')}`}>
+                          <div className={`w-5 h-5 rounded-full bg-white shadow-sm transform transition-transform ${config.voiceEnabled ? 'translate-x-5' : 'translate-x-0'}`}></div>
+                        </div>
+                      </div>
+
+                      {config.voiceEnabled && (
+                        <div className="mt-2.5 pt-2.5 border-t border-black/10 dark:border-white/10 animate-fade-in">
+                          <select
+                            value={config.voice}
+                            onChange={e => setConfig({ ...config, voice: e.target.value })}
+                            className={`w-full p-2 rounded-xl border text-xs font-bold outline-none ${inputBg}`}
+                          >
+                            {VOICES.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
+                          </select>
+                        </div>
+                      )}
+                    </div>
+
+                    <div
+                      onClick={() => setConfig({ ...config, visualMode: !config.visualMode })}
+                      className={`p-3 rounded-2xl border-2 cursor-pointer transition-all flex items-center justify-between gap-2 self-start ${config.visualMode ? (isDark ? T.switchCardDark : T.switchCardLight) : subCardBg}`}
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${config.visualMode ? T.switchIconOn : (isDark ? 'bg-slate-700 text-slate-400' : 'bg-slate-200 text-slate-500')}`}>
+                          <i className="fas fa-icons"></i>
+                        </div>
+                        <div className="min-w-0">
+                          <h3 className={`font-extrabold text-xs md:text-sm truncate ${textMain}`}>Mode Emoji</h3>
+                          <p className={`text-[10px] truncate ${textSub}`}>Soal bergambar ikon</p>
+                        </div>
+                      </div>
+                      <div className={`w-11 h-6 rounded-full p-0.5 transition-colors shrink-0 ${config.visualMode ? T.switchTrackOn : (isDark ? 'bg-slate-600' : 'bg-slate-300')}`}>
+                        <div className={`w-5 h-5 rounded-full bg-white shadow-sm transform transition-transform ${config.visualMode ? 'translate-x-5' : 'translate-x-0'}`}></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* STEP 4: UPLOAD MATERI (MAKS 20 HALAMAN) & CATATAN KHUSUS */}
+                <div className={`${cardBg} border rounded-3xl overflow-hidden shadow-sm transition-colors duration-300`}>
+                  <button
+                    onClick={() => setShowAdvancedUpload(!showAdvancedUpload)}
+                    className="w-full p-4 md:p-5 flex items-center justify-between text-left"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <span className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-black shrink-0 ${T.stepBadgeAlt}`}>
+                        4
+                      </span>
+                      <div>
+                        <h3 className={`text-sm font-extrabold flex items-center flex-wrap gap-1.5 ${textMain}`}>
+                          <span>Upload Materi (Maks. {MAX_UPLOAD_FILES} Halaman)</span>
+                          {uploadedFiles.length > 0 && (
+                            <span className={`px-2 py-0.5 text-[10px] rounded-full ${T.stepBadge}`}>
+                              {uploadedFiles.length}/{MAX_UPLOAD_FILES}
+                            </span>
+                          )}
+                        </h3>
+                        <p className={`text-[11px] ${textSub}`}>Foto halaman buku/LKS atau file PDF • Kompresi otomatis</p>
+                      </div>
+                    </div>
+                    <i className={`fas fa-chevron-down text-xs transition-transform ${showAdvancedUpload ? 'rotate-180' : ''} ${textSub}`}></i>
+                  </button>
+
+                  {showAdvancedUpload && (
+                    <div className="px-4 pb-4 md:px-5 md:pb-5 space-y-3 border-t border-slate-100 dark:border-slate-800 pt-4 animate-fade-in">
+                      <div>
+                        <input
+                          type="file"
+                          accept="image/*,application/pdf"
+                          multiple
+                          onChange={handleFileUpload}
+                          className="hidden"
+                          id="file-upload"
+                          ref={fileInputRef}
+                          disabled={isUploadingFiles || uploadedFiles.length >= MAX_UPLOAD_FILES}
+                        />
+                        <label
+                          htmlFor="file-upload"
+                          className={`cursor-pointer w-full border-2 border-dashed rounded-2xl p-4 flex flex-col items-center justify-center gap-1.5 transition-all ${
+                            uploadedFiles.length >= MAX_UPLOAD_FILES
+                              ? 'opacity-50 cursor-not-allowed border-slate-300 dark:border-slate-700'
+                              : (isDark ? T.dropzoneDark : T.dropzoneLight)
+                          }`}
+                        >
+                          {isUploadingFiles ? (
+                            <i className={`fas fa-spinner fa-spin text-2xl ${T.accentIcon}`}></i>
+                          ) : (
+                            <i className={`fas fa-cloud-upload-alt text-2xl ${T.accentIcon}`}></i>
+                          )}
+                          <span className={`text-xs font-extrabold text-center ${textMain}`}>
+                            {isUploadingFiles
+                              ? "Mengompresi & Menyiapkan Halaman..."
+                              : uploadedFiles.length >= MAX_UPLOAD_FILES
+                              ? `Sudah penuh (${MAX_UPLOAD_FILES}/${MAX_UPLOAD_FILES} halaman)`
+                              : `Pilih Foto Halaman / File PDF (${uploadedFiles.length}/${MAX_UPLOAD_FILES})`}
+                          </span>
+                          <span className={`text-[11px] text-center ${textSub}`}>
+                            Bisa pilih banyak foto sekaligus hingga {MAX_UPLOAD_FILES} halaman
+                          </span>
+                        </label>
+                      </div>
+
+                      {uploadedFiles.length > 0 && (
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between">
+                            <span className={`text-[11px] font-bold ${textSub}`}>
+                              {uploadedFiles.length} dari {MAX_UPLOAD_FILES} halaman siap dibaca AI
+                            </span>
+                            <button
+                              onClick={() => setUploadedFiles([])}
+                              className="text-[11px] font-bold text-rose-500 hover:underline"
+                            >
+                              Hapus Semua
                             </button>
                           </div>
-                        ))}
-                      </div>
-                    )}
+                          <div className="grid grid-cols-4 sm:grid-cols-5 gap-2 max-h-44 overflow-y-auto p-1">
+                            {uploadedFiles.map((file, idx) => (
+                              <div key={idx} className={`relative group rounded-xl border p-1.5 flex flex-col items-center ${subCardBg}`}>
+                                <div className="w-full aspect-square rounded-lg overflow-hidden bg-slate-200 dark:bg-slate-700 flex items-center justify-center">
+                                  {file.isPdf ? (
+                                    <i className="fas fa-file-pdf text-2xl text-rose-500"></i>
+                                  ) : (
+                                    <img src={file.previewUrl} alt={`Hal ${idx + 1}`} className="w-full h-full object-cover" />
+                                  )}
+                                </div>
+                                <span className={`text-[9px] font-bold w-full text-center truncate mt-1 ${textMain}`}>
+                                  {file.isPdf ? file.name : `Hal ${idx + 1}`}
+                                </span>
+                                <button
+                                  onClick={() => removeFile(idx)}
+                                  className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-500 text-white flex items-center justify-center shadow-md text-[10px]"
+                                  title="Hapus halaman ini"
+                                >
+                                  <i className="fas fa-times"></i>
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
 
-                    <div>
-                      <label className={`block text-xs font-bold mb-1.5 ${textMain}`}>
-                        <i className="fas fa-pen-nib mr-1 text-indigo-500"></i> Catatan / Request Khusus
-                      </label>
-                      <textarea
-                        value={config.specialNote}
-                        onChange={e => setConfig({ ...config, specialNote: e.target.value })}
-                        placeholder="Contoh: Buat soal cerita tentang belanja di pasar, atau pakai nama tokoh Budi dan Ani..."
-                        className={`w-full p-3 rounded-xl border text-xs font-medium outline-none focus:ring-2 focus:ring-indigo-400 resize-none h-20 ${inputBg}`}
-                      />
+                      <div>
+                        <label className={`block text-xs font-bold mb-1.5 ${textMain}`}>
+                          <i className={`fas fa-pen-nib mr-1 ${T.accentIcon}`}></i> Catatan / Request Khusus (Opsional)
+                        </label>
+                        <textarea
+                          value={config.specialNote}
+                          onChange={e => setConfig({ ...config, specialNote: e.target.value })}
+                          placeholder="Contoh: Fokus buat soal dari bab 2 di foto, atau soal cerita tentang kegiatan sehari-hari..."
+                          className={`w-full p-3 rounded-xl border text-xs font-medium outline-none focus:ring-2 ${T.ringFocus} resize-none h-20 ${inputBg}`}
+                        />
+                      </div>
                     </div>
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
             </div>
 
             {/* FLOATING BOTTOM START BAR */}
-            <div className={`fixed bottom-0 left-0 right-0 z-40 p-3 backdrop-blur-xl border-t ${isDark ? 'bg-slate-950/90 border-slate-800' : 'bg-white/90 border-slate-200'}`}>
-              <div className="max-w-4xl mx-auto flex items-center justify-between gap-3">
+            <div className={`fixed bottom-0 left-0 right-0 z-40 p-3 md:px-6 lg:px-8 backdrop-blur-xl border-t ${isDark ? 'bg-slate-950/92 border-slate-800' : 'bg-white/92 border-slate-200'}`}>
+              <div className="max-w-[1440px] mx-auto flex items-center justify-between gap-3">
                 <div className="hidden sm:flex items-center gap-2.5">
-                  {renderMascot({ id: activeMascot.id, mood: 'idle', size: 38 })}
+                  {renderMascot({ id: activeMascot.id, mood: 'idle', size: 40 })}
                   <div>
-                    <p className={`text-xs font-extrabold ${textMain}`}>
+                    <p className={`text-xs md:text-sm font-extrabold ${textMain}`}>
                       {config.grade === 'TK / PAUD' ? 'TK / PAUD' : `Kelas ${config.grade}`} • {config.subject}
                     </p>
                     <p className={`text-[11px] font-semibold ${textSub}`}>
                       Bareng {activeMascot.name} • {config.questionCount} Soal • {config.voiceEnabled ? '🔊 Suara ON' : '🔇 Tanpa Suara'}
+                      {uploadedFiles.length > 0 ? ` • 📎 ${uploadedFiles.length} Hal Materi` : ''}
                     </p>
                   </div>
                 </div>
                 <button
                   onClick={fetchQuestions}
-                  className="w-full sm:w-auto sm:px-8 bg-gradient-to-r from-indigo-600 to-emerald-500 hover:from-indigo-500 hover:to-emerald-400 text-white font-black text-base py-3.5 px-6 rounded-2xl shadow-lg shadow-indigo-500/25 active:scale-[0.98] transition-all flex items-center justify-center gap-2"
+                  disabled={isUploadingFiles}
+                  className={`w-full sm:w-auto sm:px-8 bg-gradient-to-r ${T.btnGradient} text-white font-black text-base py-3.5 px-6 rounded-2xl shadow-lg active:scale-[0.98] transition-all flex items-center justify-center gap-2 disabled:opacity-50`}
                 >
                   <span>Mulai Bareng {activeMascot.name} ({config.questionCount} Soal)</span>
                   <i className="fas fa-rocket"></i>
@@ -2162,14 +2601,14 @@
                     <button onClick={() => setIsKeyModalOpen(false)} className={textSub}><i className="fas fa-times"></i></button>
                   </div>
                   <p className={`text-xs mb-4 leading-relaxed ${textSub}`}>
-                    Tempel API Key Gemini kamu agar aplikasi bisa membuat soal dan membacakan suara. Key hanya tersimpan aman di HP ini.
+                    Tempel API Key Gemini kamu agar aplikasi bisa membuat soal dan membacakan suara. Key hanya tersimpan aman di perangkat ini.
                   </p>
                   <input
                     type="password"
                     value={tempKeyInput}
                     onChange={e => setTempKeyInput(e.target.value)}
                     placeholder="AIzaSy..."
-                    className={`w-full p-3 rounded-xl border mb-4 text-sm font-mono outline-none focus:ring-2 focus:ring-indigo-400 ${inputBg}`}
+                    className={`w-full p-3 rounded-xl border mb-4 text-sm font-mono outline-none focus:ring-2 ${T.ringFocus} ${inputBg}`}
                   />
                   <div className="flex gap-2">
                     <button
@@ -2180,7 +2619,7 @@
                     </button>
                     <button
                       onClick={() => { setManualKey(tempKeyInput); safeSetStorage('gemini_api_key', tempKeyInput); setIsKeyModalOpen(false); }}
-                      className="flex-[2] py-2.5 text-xs font-extrabold rounded-xl bg-indigo-600 text-white shadow-md"
+                      className={`flex-[2] py-2.5 text-xs font-extrabold rounded-xl shadow-md ${T.btnPrimary}`}
                     >
                       Simpan Kunci
                     </button>
@@ -2193,11 +2632,11 @@
       }
 
       // ==========================================
-      // 2. HALAMAN LOADING (MASKOT ASTRONOT & GALAKSI)
+      // 2. HALAMAN LOADING (GALAKSI SESUAI TEMA MASKOT)
       // ==========================================
       if (gameState === 'loading') {
         return (
-          <div className="min-h-screen flex flex-col items-center justify-center p-4 overflow-hidden relative bg-gradient-to-b from-slate-950 via-indigo-950 to-purple-950 text-white">
+          <div className={`min-h-screen flex flex-col items-center justify-center p-4 overflow-hidden relative ${T.loadingBg} text-white`}>
             <div className="fixed inset-0 pointer-events-none overflow-hidden">
               {STAR_FIELD.map(s => (
                 <div
@@ -2216,23 +2655,23 @@
               <div className="shooting-star" style={{ top: '12%', right: '5%', '--dur': '3.4s', '--delay': '0.3s' }} />
               <div className="shooting-star" style={{ top: '28%', right: '20%', '--dur': '4.5s', '--delay': '1.8s' }} />
               <div className="shooting-star" style={{ top: '60%', right: '-5%', '--dur': '3.9s', '--delay': '2.9s' }} />
-              <div className="absolute -top-24 -left-24 w-72 h-72 rounded-full bg-indigo-600/25 blur-3xl animate-pulse" />
-              <div className="absolute -bottom-24 -right-24 w-72 h-72 rounded-full bg-fuchsia-600/25 blur-3xl animate-pulse" />
+              <div className={`absolute -top-24 -left-24 w-72 h-72 rounded-full blur-3xl animate-pulse ${T.loadingGlow1}`} />
+              <div className={`absolute -bottom-24 -right-24 w-72 h-72 rounded-full blur-3xl animate-pulse ${T.loadingGlow2}`} />
             </div>
 
-            <div className="z-10 w-full max-w-sm text-center flex flex-col items-center backdrop-blur-xl bg-white/10 px-6 py-8 rounded-[2.2rem] border border-white/20 shadow-[0_25px_60px_rgba(0,0,0,0.45)]">
+            <div className="z-10 w-full max-w-md text-center flex flex-col items-center backdrop-blur-xl bg-white/10 px-6 py-8 rounded-[2.2rem] border border-white/20 shadow-[0_25px_60px_rgba(0,0,0,0.45)]">
               <div className="relative w-44 h-44 mb-4 flex items-center justify-center">
-                <div className="absolute inset-0 rounded-full border border-dashed border-sky-300/35 orbit-ring" style={{ '--dur': '9s' }}>
+                <div className={`absolute inset-0 rounded-full border border-dashed orbit-ring ${T.loadingOrbit1}`} style={{ '--dur': '9s' }}>
                   <span className="absolute -top-3 left-1/2 -translate-x-1/2 text-lg">🪐</span>
                   <span className="absolute -bottom-3 left-1/2 -translate-x-1/2 text-base">🚀</span>
                 </div>
-                <div className="absolute inset-4 rounded-full border border-pink-300/35 orbit-ring-rev" style={{ '--dur': '6s' }}>
+                <div className={`absolute inset-4 rounded-full border orbit-ring-rev ${T.loadingOrbit2}`} style={{ '--dur': '6s' }}>
                   <span className="absolute top-1/2 -right-2.5 -translate-y-1/2 text-sm">⭐</span>
                   <span className="absolute top-1/2 -left-2.5 -translate-y-1/2 text-sm">🌙</span>
                 </div>
 
                 <div className="relative z-10 flex items-center justify-center">
-                  <div className="absolute w-24 h-24 rounded-full bg-indigo-500/35 blur-xl animate-pulse" />
+                  <div className={`absolute w-24 h-24 rounded-full blur-xl animate-pulse ${T.loadingAura}`} />
                   {renderMascot({ id: activeMascot.id, mood: 'happy', size: 102, spaceHelmet: true })}
                 </div>
 
@@ -2241,12 +2680,18 @@
                 </div>
               </div>
 
-              <h2 className="text-2xl font-black tracking-tight mb-1 bg-gradient-to-r from-amber-200 via-white to-sky-200 bg-clip-text text-transparent">
+              <h2 className={`text-2xl font-black tracking-tight mb-1 bg-gradient-to-r ${T.loadingTitle} bg-clip-text text-transparent`}>
                 {activeMascot.name} Siap Meluncur!
               </h2>
-              <p className="text-xs font-bold text-indigo-200 mb-4">
+              <p className={`text-xs font-bold mb-3 ${T.loadingSub}`}>
                 {activeSubjectObj.icon} {config.subject} • {config.questionCount} Soal
               </p>
+
+              {batchStatus && (
+                <p className="text-[11px] font-extrabold text-amber-300 mb-3 bg-amber-500/15 px-3 py-1 rounded-full border border-amber-400/30">
+                  {batchStatus}
+                </p>
+              )}
 
               <div className="w-full h-3 rounded-full bg-white/15 overflow-hidden p-0.5 mb-3 border border-white/15">
                 <div
@@ -2261,8 +2706,8 @@
                 </p>
               </div>
 
-              <div className="px-3.5 py-2.5 rounded-2xl bg-indigo-500/20 border border-indigo-300/20 w-full">
-                <p key={funFactIdx} className="text-[11px] font-semibold text-indigo-100 leading-relaxed animate-fade-in">
+              <div className={`px-3.5 py-2.5 rounded-2xl border w-full ${T.loadingFactBox}`}>
+                <p key={funFactIdx} className="text-[11px] font-semibold leading-relaxed animate-fade-in">
                   {LOADING_FUN_FACTS[funFactIdx]}
                 </p>
               </div>
@@ -2272,13 +2717,13 @@
       }
 
       // ==========================================
-      // 3. HALAMAN BERMAIN KUIS + MASKOT REAKTIF
+      // 3. HALAMAN BERMAIN KUIS
       // ==========================================
       if (gameState === 'playing' && currentQ) {
         const shouldAnimateThisQ = lastAnimatedIdx === currentQuestionIndex;
 
         return (
-          <div className={`min-h-screen ${bgMain} px-3 pt-4 pb-28 md:p-6 transition-colors duration-300 relative`}>
+          <div className={`min-h-screen ${bgMain} px-3 pt-4 md:px-6 md:pt-5 pb-36 transition-colors duration-300 relative`}>
             {fxOverlay && (
               <div key={fxOverlay.id} className="fixed inset-0 pointer-events-none z-[260] overflow-hidden">
                 <div className={`fixed inset-0 ${fxOverlay.type === 'correct' ? 'flash-correct' : 'flash-wrong'}`} />
@@ -2313,9 +2758,9 @@
               </div>
             )}
 
-            {renderTopBar()}
+            {renderTopBar("max-w-5xl")}
 
-            <div className="w-full max-w-4xl mx-auto">
+            <div className="w-full max-w-5xl mx-auto">
               {/* STATUS BAR */}
               <div className="flex items-center gap-2 mb-3">
                 <div className={`flex items-center gap-1.5 px-3 py-2 rounded-2xl border shadow-sm transition-transform ${cardBg} ${scoreBump ? 'animate-score-jump border-amber-400 ring-2 ring-amber-300/60' : ''}`}>
@@ -2330,16 +2775,16 @@
                   </div>
                 )}
 
-                <div className={`flex-1 h-3 rounded-full overflow-hidden ${isDark ? 'bg-slate-800' : 'bg-slate-200'}`}>
+                <div className={`flex-1 h-3 rounded-full overflow-hidden ${isDark ? 'bg-slate-800' : 'bg-white/80 border border-black/5'}`}>
                   <div
-                    className="h-full bg-gradient-to-r from-indigo-500 via-sky-500 to-emerald-500 transition-all duration-500"
+                    className={`h-full bg-gradient-to-r ${T.progressGradient} transition-all duration-500`}
                     style={{ width: `${(answeredCount / questions.length) * 100}%` }}
                   />
                 </div>
 
                 <button
                   onClick={() => setIsMapOpen(true)}
-                  className={`px-3.5 py-2 rounded-2xl font-extrabold text-xs md:text-sm border shadow-sm flex items-center gap-1.5 active:scale-95 transition-all ${isDark ? 'bg-indigo-900/60 border-indigo-700 text-indigo-200' : 'bg-indigo-50 border-indigo-200 text-indigo-700'}`}
+                  className={`px-3.5 py-2 rounded-2xl font-extrabold text-xs md:text-sm border shadow-sm flex items-center gap-1.5 active:scale-95 transition-all ${isDark ? T.badgeDark : T.badgeLight}`}
                 >
                   <i className="fas fa-th-large"></i>
                   <span>{currentQuestionIndex + 1}/{questions.length}</span>
@@ -2362,7 +2807,7 @@
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-1.5 mb-0.5">
-                    <span className={`text-[11px] font-black uppercase tracking-wide ${isDark ? 'text-indigo-300' : 'text-indigo-600'}`}>
+                    <span className={`text-[11px] font-black uppercase tracking-wide ${accentText}`}>
                       {activeMascot.name}
                     </span>
                     <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${subCardBg} ${textSub}`}>
@@ -2379,7 +2824,7 @@
               {config.voiceEnabled && (
                 <div className={`flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 p-3 mb-3.5 rounded-2xl border shadow-sm ${cardBg}`}>
                   <div className="flex items-center gap-2 flex-1">
-                    <span className={`text-xs font-bold shrink-0 ${textSub}`}><i className="fas fa-microphone-alt text-sky-500 mr-1"></i>Suara:</span>
+                    <span className={`text-xs font-bold shrink-0 ${textSub}`}><i className={`fas fa-microphone-alt mr-1 ${T.accentIcon}`}></i>Suara:</span>
                     <select
                       value={config.voice}
                       onChange={e => setConfig({ ...config, voice: e.target.value })}
@@ -2401,7 +2846,7 @@
                     <button
                       onClick={handlePlayQuestionAudio}
                       disabled={isTtsLoading && config.voice !== 'local'}
-                      className={`flex items-center justify-center gap-2 bg-sky-500 hover:bg-sky-400 text-white px-5 py-2.5 rounded-xl font-extrabold text-xs md:text-sm shadow-sm active:scale-95 transition-all ${(isTtsLoading && config.voice !== 'local') ? 'opacity-60' : ''}`}
+                      className={`flex items-center justify-center gap-2 ${T.btnPrimary} px-5 py-2.5 rounded-xl font-extrabold text-xs md:text-sm shadow-sm active:scale-95 transition-all ${(isTtsLoading && config.voice !== 'local') ? 'opacity-60' : ''}`}
                     >
                       {(isTtsLoading && config.voice !== 'local') ? <i className="fas fa-spinner fa-spin"></i> : <i className="fas fa-volume-up"></i>}
                       <span>{(isTtsLoading && config.voice !== 'local') ? "Memuat Suara..." : "Bacakan Soal"}</span>
@@ -2416,7 +2861,7 @@
                   <span className={`px-2.5 py-1 font-extrabold rounded-lg border text-[11px] ${levelColors[currentQ.level] || subCardBg}`}>
                     {currentQ.level}
                   </span>
-                  <span className={`px-2.5 py-1 font-bold rounded-lg border text-[11px] ${isDark ? 'bg-indigo-900/40 border-indigo-700/50 text-indigo-300' : 'bg-indigo-50 border-indigo-200 text-indigo-700'}`}>
+                  <span className={`px-2.5 py-1 font-bold rounded-lg border text-[11px] ${isDark ? T.badgeDark : T.badgeLight}`}>
                     {activeSubjectObj.icon} {config.subject}
                   </span>
                   {currentQ.topic && (
@@ -2461,8 +2906,8 @@
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   {currentQ.options.map((opt, idx) => {
                     let btnStyle = isDark
-                      ? "bg-slate-800/80 border-slate-700 text-slate-200 hover:border-indigo-500"
-                      : "bg-white border-slate-200 text-slate-700 hover:border-indigo-400 hover:bg-indigo-50/40";
+                      ? `bg-slate-800/80 border-slate-700 text-slate-200 ${T.hoverDark}`
+                      : `bg-white border-slate-200 text-slate-700 ${T.hoverLight}`;
                     let animClass = "";
 
                     if (isAnswered) {
@@ -2526,7 +2971,7 @@
 
                       <button
                         onClick={() => openChatForQuestion(currentQ)}
-                        className="shrink-0 flex items-center justify-center gap-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white px-4 py-2.5 rounded-xl font-bold text-xs shadow-md active:scale-95 transition-all"
+                        className={`shrink-0 flex items-center justify-center gap-2 bg-gradient-to-r ${T.btnGradient} text-white px-4 py-2.5 rounded-xl font-bold text-xs shadow-md active:scale-95 transition-all`}
                       >
                         <i className="fas fa-comments"></i>
                         <span>Tanya {activeMascot.name} ✨</span>
@@ -2538,8 +2983,8 @@
             </div>
 
             {/* BAR NAVIGASI BAWAH */}
-            <div className={`fixed bottom-0 left-0 right-0 z-30 p-3 backdrop-blur-xl border-t ${isDark ? 'bg-slate-950/90 border-slate-800' : 'bg-white/90 border-slate-200'}`}>
-              <div className="max-w-4xl mx-auto flex items-center gap-2.5">
+            <div className={`fixed bottom-0 left-0 right-0 z-30 p-3 md:px-6 backdrop-blur-xl border-t ${isDark ? 'bg-slate-950/92 border-slate-800' : 'bg-white/92 border-slate-200'}`}>
+              <div className="max-w-5xl mx-auto flex items-center gap-2.5">
                 <button
                   onClick={handlePrevQuestion}
                   disabled={currentQuestionIndex === 0}
@@ -2563,9 +3008,9 @@
                   onClick={handleNextQuestion}
                   className={`flex-1 py-3 px-5 rounded-xl font-black text-sm flex items-center justify-center gap-2 text-white shadow-md active:scale-95 transition-all ${
                     currentQuestionIndex === questions.length - 1
-                      ? 'bg-gradient-to-r from-emerald-500 to-teal-600'
+                      ? `bg-gradient-to-r ${T.btnGradient}`
                       : isAnswered
-                      ? 'bg-indigo-600 hover:bg-indigo-500'
+                      ? T.btnPrimary
                       : 'bg-slate-500 hover:bg-slate-600'
                   }`}
                 >
@@ -2596,7 +3041,7 @@
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-5 gap-2 max-h-64 overflow-y-auto mb-4">
+                  <div className="grid grid-cols-5 sm:grid-cols-6 gap-2 max-h-64 overflow-y-auto mb-4">
                     {questions.map((q, idx) => {
                       const ans = answers[idx];
                       const isCurr = idx === currentQuestionIndex;
@@ -2606,7 +3051,7 @@
                           ? 'bg-emerald-500 border-emerald-600 text-white'
                           : 'bg-rose-500 border-rose-600 text-white';
                       }
-                      if (isCurr) boxClass += ' ring-2 ring-indigo-500 ring-offset-2 dark:ring-offset-slate-900';
+                      if (isCurr) boxClass += ` ring-2 ${T.ringCurrent} ring-offset-2 dark:ring-offset-slate-900`;
 
                       return (
                         <button
@@ -2628,7 +3073,7 @@
 
                   <button
                     onClick={() => { setIsMapOpen(false); stopSpeaking(); setGameState('result'); }}
-                    className="w-full py-3 rounded-xl bg-indigo-600 text-white font-extrabold text-sm shadow-md"
+                    className={`w-full py-3 rounded-xl font-extrabold text-sm shadow-md ${T.btnPrimary}`}
                   >
                     Akhiri & Lihat Hasil ({answeredCount}/{questions.length} Dijawab)
                   </button>
@@ -2656,7 +3101,7 @@
           });
 
         return (
-          <div className={`min-h-screen ${bgMain} px-3 pt-4 pb-12 md:p-6 transition-colors duration-300 relative overflow-hidden`}>
+          <div className={`min-h-screen ${bgMain} px-3 pt-4 md:px-6 md:pt-5 pb-16 transition-colors duration-300 relative overflow-hidden`}>
             {percentage >= 60 && (
               <div className="fixed inset-0 pointer-events-none overflow-hidden z-10">
                 {RESULT_RAIN.map(piece => (
@@ -2678,9 +3123,9 @@
             )}
 
             <div className="relative z-20">
-              {renderTopBar()}
+              {renderTopBar("max-w-6xl")}
 
-              <div className="w-full max-w-4xl mx-auto space-y-5">
+              <div className="w-full max-w-6xl mx-auto space-y-5">
                 <div className={`${cardBg} border rounded-3xl p-6 md:p-8 text-center shadow-lg animate-card-enter`}>
                   <div className="flex items-center justify-center gap-4 mb-3">
                     {renderMascot({ id: activeMascot.id, mood: resultMascotMood, size: 88 })}
@@ -2699,16 +3144,16 @@
                     {config.grade === 'TK / PAUD' ? 'TK / PAUD' : `Kelas ${config.grade}`} • {config.subject}
                   </p>
 
-                  <div className="inline-flex items-baseline gap-2 px-6 py-3 rounded-2xl bg-indigo-50 dark:bg-indigo-900/30 mb-6 animate-pop-correct">
-                    <span className="text-5xl font-black text-indigo-600 dark:text-indigo-400">{percentage}</span>
+                  <div className={`inline-flex items-baseline gap-2 px-6 py-3 rounded-2xl mb-6 animate-pop-correct ${T.scoreBox}`}>
+                    <span className={`text-5xl font-black ${T.scoreNum}`}>{percentage}</span>
                     <span className={`text-sm font-bold ${textSub}`}>({score}/{questions.length} Benar)</span>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 max-w-2xl mx-auto">
                     {wrongCount > 0 && (
                       <button
                         onClick={handleRetryWrong}
-                        className="py-3 px-4 rounded-xl bg-orange-500 hover:bg-orange-400 text-white font-extrabold text-xs md:text-sm shadow-md active:scale-95 transition-all flex items-center justify-center gap-2"
+                        className="py-3 px-4 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-extrabold text-xs md:text-sm shadow-md active:scale-95 transition-all flex items-center justify-center gap-2"
                       >
                         <i className="fas fa-redo"></i>
                         <span>Ulangi yang Salah ({wrongCount})</span>
@@ -2716,7 +3161,7 @@
                     )}
                     <button
                       onClick={fetchQuestions}
-                      className={`py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white font-extrabold text-xs md:text-sm shadow-md active:scale-95 transition-all flex items-center justify-center gap-2 ${wrongCount === 0 ? 'sm:col-span-2' : ''}`}
+                      className={`py-3 px-4 rounded-xl bg-gradient-to-r ${T.btnGradient} text-white font-extrabold text-xs md:text-sm shadow-md active:scale-95 transition-all flex items-center justify-center gap-2 ${wrongCount === 0 ? 'sm:col-span-2' : ''}`}
                     >
                       <i className="fas fa-magic"></i>
                       <span>Buat Soal Baru (Materi Sama)</span>
@@ -2745,7 +3190,7 @@
                           onClick={() => setResultFilter(tab.id)}
                           className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
                             resultFilter === tab.id
-                              ? 'bg-indigo-600 text-white'
+                              ? T.btnPrimary
                               : (isDark ? 'bg-slate-800 text-slate-400' : 'bg-slate-100 text-slate-600')
                           }`}
                         >
@@ -2755,18 +3200,18 @@
                     </div>
                   </div>
 
-                  <div className="space-y-3">
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
                     {filteredReview.map(item => {
                       const isRight = item.userAns === item.correctAnswerIndex;
                       return (
-                        <div key={item.originalIndex} className={`p-4 rounded-2xl border ${subCardBg}`}>
+                        <div key={item.originalIndex} className={`p-4 rounded-2xl border flex flex-col ${subCardBg}`}>
                           <div className="flex items-start justify-between gap-2 mb-2">
                             <span className={`text-xs font-extrabold px-2.5 py-0.5 rounded-lg ${isRight ? 'bg-emerald-500 text-white' : 'bg-rose-500 text-white'}`}>
                               Soal #{item.originalIndex + 1} • {isRight ? 'Benar' : item.userAns === undefined ? 'Belum Dijawab' : 'Kurang Tepat'}
                             </span>
                             <button
                               onClick={() => openChatForQuestion(item)}
-                              className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1"
+                              className={`text-xs font-bold hover:underline flex items-center gap-1 ${accentText}`}
                             >
                               <i className="fas fa-comments"></i> Tanya {activeMascot.name}
                             </button>
@@ -2785,14 +3230,14 @@
                             </p>
                           </div>
 
-                          <p className={`text-xs p-2.5 rounded-xl leading-relaxed ${isDark ? 'bg-slate-900/70 text-slate-300' : 'bg-white text-slate-600 border border-slate-100'}`}>
+                          <p className={`mt-auto text-xs p-2.5 rounded-xl leading-relaxed ${isDark ? 'bg-slate-900/70 text-slate-300' : 'bg-white text-slate-600 border border-slate-100'}`}>
                             💡 {formatText(item.explanation)}
                           </p>
                         </div>
                       );
                     })}
                     {filteredReview.length === 0 && (
-                      <p className={`text-center py-6 text-sm font-bold ${textSub}`}>Tidak ada soal di kategori ini 🎉</p>
+                      <p className={`col-span-full text-center py-6 text-sm font-bold ${textSub}`}>Tidak ada soal di kategori ini 🎉</p>
                     )}
                   </div>
                 </div>
@@ -2810,7 +3255,7 @@
       if (gameState === 'error') {
         return (
           <div className={`min-h-screen ${bgMain} px-4 pt-6 flex flex-col items-center`}>
-            {renderTopBar()}
+            {renderTopBar("max-w-4xl")}
             <div className={`${cardBg} p-7 rounded-3xl shadow-xl max-w-md w-full text-center border mt-10 animate-card-enter`}>
               <div className="flex justify-center mb-3">
                 {renderMascot({ id: activeMascot.id, mood: 'encourage', size: 82 })}
@@ -2823,7 +3268,7 @@
                 <button onClick={backToHome} className={`flex-1 font-bold py-3 rounded-xl text-sm ${isDark ? 'bg-slate-800 text-white' : 'bg-slate-100 text-slate-700'}`}>
                   Beranda
                 </button>
-                <button onClick={fetchQuestions} className="flex-1 font-extrabold py-3 rounded-xl text-sm bg-indigo-600 text-white shadow-md">
+                <button onClick={fetchQuestions} className={`flex-1 font-extrabold py-3 rounded-xl text-sm shadow-md ${T.btnPrimary}`}>
                   Coba Lagi
                 </button>
               </div>
